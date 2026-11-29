@@ -70,7 +70,7 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
             async bindMidi(deviceId,playerId){setupWrites.push({path:'/midi/attach',body:{deviceId,playerId}});setupData.midi.bindings[deviceId]=playerId;}
           };
         }""")
-        for name in ("stage-placement.js", "stage-template.js", "workspace.js", "setup-wizard.js"):
+        for name in ("stage-placement.js", "stage-preview.js", "stage-template.js", "workspace.js", "setup-wizard.js"):
             page.add_script_tag(content=(ROOT / "frontend" / name).read_text())
         return page
 
@@ -155,6 +155,39 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.setup.review.v1')"))
         self.assertEqual(self.errors, [])
 
+    def test_perspective_uses_the_current_draft_and_preserves_plan_edits(self):
+        page = self.fixture(1024, 768)
+        page.get_by_role("link", name="Stage Editor").click()
+        tools = page.get_by_role("combobox", name="Stage tools")
+        tools.select_option("layouts")
+        page.locator(".templatePreset").last.get_by_role("button", name="Apply").click()
+        saved = page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')")
+        preview = page.get_by_role("button", name="Perspective")
+        preview.press("Enter")
+        self.assertEqual(preview.get_attribute("aria-pressed"), "true")
+        self.assertFalse(page.locator("#templateCanvas").is_visible())
+        self.assertIn("12 stage objects", page.locator("#stagePerspectiveSummary").inner_text())
+        render = page.locator("#stageRender")
+        page.wait_for_function("document.querySelector('#stageRender').height > 150")
+        original = render.evaluate("node => node.toDataURL()")
+        angle = page.get_by_role("slider", name="Camera angle")
+        angle.press("End")
+        page.wait_for_function("data => document.querySelector('#stageRender').toDataURL() !== data", arg=original)
+        page.get_by_role("button", name="Reset camera").click()
+        self.assertEqual(angle.input_value(), "-18")
+        self.assertEqual(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"), saved)
+        self.assertEqual(page.evaluate("setupWrites.length"), 0)
+
+        tools.select_option("objects")
+        page.locator("#templateAdd").click()
+        self.assertTrue(page.get_by_role("dialog").is_visible())
+        self.assertTrue(page.locator("#templateCanvas").is_visible())
+        preview.click()
+        self.assertEqual(preview.get_attribute("aria-pressed"), "false")
+        page.keyboard.press("Escape")
+        self.assertEqual(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"), saved)
+        self.assertEqual(self.errors, [])
+
     def test_compact_tools_preserve_controls_and_only_reveal_requested_options(self):
         for width, height in ((1440, 900), (1024, 768), (768, 1024), (390, 844)):
             with self.subTest(width=width):
@@ -170,6 +203,15 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
                 self.assertTrue(page.locator("#templateDelete").is_visible())
                 page.locator("#stageToolsMenu").select_option("layouts")
                 self.assertTrue(page.locator("#templatePresets").is_visible())
+                self.assertEqual(page.locator(".stageThumbnail").count(), 3)
+                page.locator(".templatePreset").last.get_by_role("button", name="Apply").click()
+                self.assertEqual(page.locator("#templateCanvas .templateObject").count(), 12)
+                self.assertFalse(page.locator(".templateEmpty").is_visible())
+                self.assertEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                page.get_by_role("button", name="Perspective").click()
+                self.assertTrue(page.locator("#stageRender").is_visible())
+                self.assertEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                page.get_by_role("button", name="Plan", exact=True).click()
                 page.locator("#stageToolsMenu").select_option("objects")
                 self.assertEqual(page.locator("#templateObjectLabel").input_value(), "Lead vocal")
                 page.get_by_role("link", name="Devices", exact=False).click()

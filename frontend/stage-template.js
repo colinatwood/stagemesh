@@ -3,6 +3,12 @@
   const q = (selector) => document.querySelector(selector);
   const canvas = q("#templateCanvas");
   if (!canvas) return;
+  const gridToggle = q("#templateGridToggle");
+  gridToggle.addEventListener("click", () => {
+    const hidden = canvas.classList.toggle("gridHidden");
+    gridToggle.setAttribute("aria-pressed", String(!hidden));
+  });
+
   const storageKey = "stagemesh.stage-template.v1";
   let objects = [];
   let selectedId = null;
@@ -22,6 +28,7 @@
       ["performer", "Lead vocal", 50, 45], ["performer", "Drums", 50, 28], ["performer", "Guitar L", 30, 45], ["performer", "Guitar R", 70, 45], ["microphone", "Calibration mic", 50, 72], ["monitor", "Monitor L", 27, 63], ["monitor", "Monitor R", 73, 63], ["speaker", "Array L", 8, 25], ["speaker", "Array R", 92, 25], ["light", "Truss wash L", 25, 12], ["light", "Truss wash R", 75, 12], ["marker", "FOH", 50, 88]
     ]}
   };
+  const stageGlyphs = new Set(["performer", "microphone", "monitor", "speaker", "light", "marker"]);
   const esc = (value) => String(value).replace(/[&<>\"]/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char]));
   const validateTemplateDocument = (parsed, {allowObjectDefaults = false, fallbackName = ""} = {}) => {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || parsed.version !== 1) throw new Error("supported template version 1 required");
@@ -181,6 +188,21 @@
     q("#templateStatus").textContent = objects.length + " OBJECT" + (objects.length === 1 ? "" : "S") + " · " + stateLabel
       + (placement?.isEditing() ? " · EDITING PLACEMENT" : "");
   };
+  const preview = globalThis.StageMeshStagePreview?.create({
+    objects: () => objects,
+    canOpen: () => !placement?.isEditing() && !drag,
+    report: (message) => { q("#templateHint").textContent = message; }
+  });
+
+  const positionStageObject = (node, item) => {
+    node.style.left = `${item.x}%`;
+    node.style.top = `${item.y}%`;
+    const edges = [];
+    if (item.x < 20) edges.push("left");
+    if (item.x > 80) edges.push("right");
+    if (item.y > 88) edges.push("bottom");
+    node.dataset.stageEdge = edges.join(" ");
+  };
   const render = () => {
     canvas.querySelectorAll(".templateObject").forEach((node) => node.remove());
     q("#templateDelete").disabled = !selected();
@@ -191,11 +213,14 @@
     const empty = q(".templateEmpty");
     const visibleObjects = placement?.view() || objects;
     if (empty) empty.hidden = visibleObjects.length > 0;
+    preview?.refresh();
     visibleObjects.forEach((item) => {
       const node = document.createElement("button");
-      node.type = "button"; node.className = `templateObject template-${item.type}${item.id === selectedId ? " selected" : ""}`;
-      node.dataset.id = item.id; node.style.left = `${item.x}%`; node.style.top = `${item.y}%`;
-      node.style.transform = `translate(-50%, -50%) rotate(${item.rotation || 0}deg)`;
+      const glyph = stageGlyphs.has(item.type) ? item.type : "marker";
+      node.type = "button"; node.className = `templateObject template-${glyph}${item.id === selectedId ? " selected" : ""}`;
+      node.dataset.id = item.id;
+      positionStageObject(node, item);
+      node.style.setProperty("--stage-heading", `${item.rotation || 0}deg`);
       node.setAttribute("aria-label", `${item.label}, ${item.type}. ${placement ? "Click to edit position and orientation; click the stage to save; Escape cancels." : "Use arrow keys to move; Shift moves ten percent."}`);
       node.setAttribute("aria-pressed", String(item.id === selectedId));
       const selectObject = () => {
@@ -220,18 +245,19 @@
         const previous = {x: item.x, y: item.y};
         item.x = Math.max(0, Math.min(100, item.x + direction[0] * step));
         item.y = Math.max(0, Math.min(100, item.y + direction[1] * step));
-        node.style.left = `${item.x}%`; node.style.top = `${item.y}%`;
+        positionStageObject(node, item);
         try {
           save();
           q("#templateHint").textContent = `${item.label}: ${item.x}%, ${item.y}%. Position saved to this local draft.`;
         } catch (error) {
           item.x = previous.x; item.y = previous.y;
-          node.style.left = `${item.x}%`; node.style.top = `${item.y}%`;
+          positionStageObject(node, item);
           q("#templateHint").textContent = `Move not saved: ${error.message}. Previous position restored.`;
         }
         globalThis.StageMeshTemplateRenderSelection?.();
       });
-      node.innerHTML = `<strong>${esc(item.label)}</strong><small>${esc(item.type)}</small>`;
+      node.innerHTML = `<span class="stageObjectBadge" aria-hidden="true"><i class="stageGlyph stageGlyph-${glyph}"></i><i class="stageHeading"></i></span><strong>${esc(item.label)}</strong>`;
+      node.title = `${item.label} · ${item.type}`;
       node.addEventListener("pointerdown", (event) => {
         if (placement) return;
         if (drag || pendingAction || (event.button !== undefined && event.button !== 0)) {
@@ -249,7 +275,7 @@
         const rect = canvas.getBoundingClientRect();
         item.x = Math.max(4, Math.min(96, ((event.clientX - rect.left) / rect.width) * 100));
         item.y = Math.max(7, Math.min(93, ((event.clientY - rect.top) / rect.height) * 100));
-        node.style.left = `${item.x}%`; node.style.top = `${item.y}%`;
+        positionStageObject(node, item);
         globalThis.StageMeshTemplateRenderSelection?.();
       });
       node.addEventListener("pointerup", (event) => {
@@ -261,7 +287,7 @@
           q("#templateHint").textContent = "Position saved to this local draft.";
         } catch (error) {
           item.x = previous.x; item.y = previous.y;
-          node.style.left = `${item.x}%`; node.style.top = `${item.y}%`;
+          positionStageObject(node, item);
           q("#templateHint").textContent = `Move not saved: ${error.message}. Previous position restored.`;
         }
         globalThis.StageMeshTemplateRenderSelection?.();
@@ -269,7 +295,7 @@
       const cancelMove = (event) => {
         if (drag?.id !== item.id || drag.pointerId !== event.pointerId) return;
         item.x = drag.x; item.y = drag.y; drag = null;
-        node.style.left = `${item.x}%`; node.style.top = `${item.y}%`;
+        positionStageObject(node, item);
         q("#templateHint").textContent = "Move cancelled. Previous position preserved.";
         globalThis.StageMeshTemplateRenderSelection?.();
       };
@@ -291,7 +317,9 @@
     const host = q("#templatePresets");
     Object.entries(presets).forEach(([key, preset]) => {
       const card = document.createElement("article"); card.className = "templatePreset"; card.draggable = true;
-      card.innerHTML = `<div><strong>${esc(preset.name)}</strong><span>${esc(preset.description)}</span><small>${preset.objects.length} starter objects · open JSON</small></div><button type="button">Apply</button>`;
+      const dots = preset.objects.map(([type, , x, y]) =>
+        `<i class="template-${type}" style="left:${x}%;top:${y}%"></i>`).join("");
+      card.innerHTML = `<div class="stageThumbnail" aria-hidden="true">${dots}</div><div><strong>${esc(preset.name)}</strong><span>${esc(preset.description)}</span><small>${preset.objects.length} starter objects</small></div><button type="button">Apply</button>`;
       card.querySelector("button").addEventListener("click", () => applyPreset(key));
       placement?.contextOptions(card, () => placement.begin(makeObjects(preset), card, {replace: true, title: `${preset.name} options`}));
       card.addEventListener("dragstart", (event) => { event.dataTransfer.setData("application/x-stagemesh-template", key); event.dataTransfer.effectAllowed = "copy"; });

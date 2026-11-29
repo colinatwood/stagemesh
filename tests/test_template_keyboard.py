@@ -32,18 +32,22 @@ handler();assert.equal(clicks,1);
         result = subprocess.run(["node", "-e", r'''
 const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
 const source=fs.readFileSync('frontend/stage-template.js','utf8');
-const start=source.indexOf('      node.setAttribute("aria-label"');
+const glyphs=source.indexOf('  const stageGlyphs =');
+const position=source.indexOf('  const positionStageObject =');
+const renderStart=source.indexOf('  const render =',position);
+const start=source.indexOf('      const glyph =');
 const end=source.indexOf('      canvas.appendChild(node);',start);
-assert.ok(start>0 && end>start);
+assert.ok(glyphs>0 && position>glyphs && renderStart>position && start>renderStart && end>start);
 const handlers={}, attributes={}, hint={}, del={disabled:true};
 let saved=0, focused=0, capture, failSave=false;
 const item={id:'lead',label:'Vocal',type:'performer',x:50,y:50};
-const node={dataset:{id:'lead'},style:{},classList:{toggle:()=>{}},setAttribute:(key,value)=>attributes[key]=value,
+const node={dataset:{id:'lead'},style:{setProperty(){}},classList:{toggle:()=>{}},setAttribute:(key,value)=>attributes[key]=value,
   addEventListener:(type,callback)=>handlers[type]=callback,focus:()=>focused++,setPointerCapture:id=>capture=id};
 const context={item,node,selectedId:null,drag:null,placement:null,pendingAction:null,esc:value=>value,
   canvas:{querySelectorAll:()=>[node],getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})},
   q:selector=>selector==='#templateDelete'?del:hint,save:()=>{if(failSave)throw Error('disk full');saved++;},render:()=>{throw Error('must not replace captured/focused node');}};
-vm.runInNewContext(source.slice(start,end),context);
+const glyphDeclaration=source.slice(glyphs,source.indexOf("\n",glyphs));
+vm.runInNewContext(glyphDeclaration+"\n"+source.slice(position,renderStart)+source.slice(start,end),context);
 handlers.click();assert.equal(context.selectedId,'lead');assert.equal(del.disabled,false);assert.equal(attributes['aria-pressed'],'true');
 function key(key,extra={}) {let prevented=false;handlers.keydown({key,preventDefault:()=>prevented=true,...extra});return prevented;}
 context.pendingAction={action:'server save'};

@@ -25,7 +25,7 @@ jobs:
           - os: windows-latest
             name: Windows x64
             artifact: stagemesh-module-windows
-          - os: macos-14
+          - os: macos-15
             name: macOS Apple Silicon
             artifact: stagemesh-module-macos
     runs-on: ${{ matrix.os }}

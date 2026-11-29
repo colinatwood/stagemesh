@@ -16,7 +16,7 @@
   const editor = q("#stage-editor"), editorGrid = q(".editorGrid");
   const editorLabel = document.createElement("label"); editorLabel.className = "deviceMenuLabel"; editorLabel.textContent = "Stage tools";
   const editorMenu = document.createElement("select"); editorMenu.id = "stageToolsMenu"; editorMenu.setAttribute("aria-label", "Stage tools"); editorLabel.appendChild(editorMenu);
-  editorGrid.before(editorLabel);
+  q(".canvasToolbar").prepend(editorLabel);
   const editorTools = new Map([["canvas", null], ["objects", q(".objectPalette")], ["selection", q(".templateInspector")], ["layouts", q(".templateDock")]]);
   for (const [key, title] of [["canvas", "Canvas only"], ["objects", "Add objects"], ["selection", "Selection and saved templates"], ["layouts", "Layout library"]]) editorMenu.add(new Option(title, key));
   editorGrid.appendChild(q(".templateDock"));
