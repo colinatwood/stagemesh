@@ -65,6 +65,14 @@
         <div class="workspaceActions"><span id="templateStatus" class="tag">LOCAL DRAFT</span><button id="templateSaveServer" type="button" class="primary">Save template</button></div>
       </div>
 
+      <div class="canvasToolbar">
+        <div class="stageViewSwitch" role="group" aria-label="Stage view" hidden>
+          <button id="stagePlanButton" type="button" aria-controls="stagePlan" aria-pressed="true">Plan</button>
+          <button id="stagePerspectiveButton" type="button" aria-controls="stagePerspective" aria-pressed="false">Perspective</button>
+        </div>
+        <button id="templateGridToggle" type="button" aria-controls="templateCanvas" aria-pressed="true">Grid</button>
+      </div>
+
       <div class="editorGrid">
         <aside class="objectPalette" aria-labelledby="objectPaletteTitle">
           <h2 id="objectPaletteTitle">Stage objects</h2>
@@ -86,11 +94,7 @@
         </aside>
 
         <div class="canvasWorkspace">
-          <div class="canvasToolbar">
-            <h2>Stage plan</h2>
-            <button id="templateGridToggle" type="button" aria-controls="templateCanvas" aria-pressed="true">Grid</button>
-          </div>
-          <div class="stagePlot">
+          <div id="stagePlan" class="stagePlot">
             <div class="stagePlotRear"><span>Upstage</span></div>
             <div id="templateCanvas" class="templateCanvas" tabindex="0" aria-label="Editable stage template canvas" aria-describedby="templateHint">
               <div class="stageGridLines" aria-hidden="true"></div>
@@ -99,6 +103,14 @@
             <div class="stagePlotFront"><span>Downstage</span></div>
             <div class="stageAudience"><span>Audience</span></div>
           </div>
+          <section id="stagePerspective" class="stagePerspective" aria-label="Stage perspective" hidden>
+            <canvas id="stageRender" role="img" aria-label="Perspective view of the stage" aria-describedby="stagePerspectiveSummary"></canvas>
+            <div class="stageCamera">
+              <span id="stagePerspectiveSummary">Preview the layout from the audience.</span>
+              <label>Camera angle <input id="stageCameraAngle" type="range" min="-42" max="42" step="1" value="-18"></label>
+              <button id="stageCameraReset" type="button">Reset camera</button>
+            </div>
+          </section>
           <p id="templateHint" class="canvasHint" role="status">Right-click an object type or layout for options. Click a placed object to edit; click the stage to save. Escape cancels.</p>
         </div>
 
@@ -303,6 +315,7 @@
   <script src="/production.js"></script>
   <script src="/recovery.js"></script>
   <script src="/stage-placement.js"></script>
+  <script src="/stage-preview.js"></script>
   <script src="/stage-template.js"></script>
   <script src="/workspace.js"></script>
   <script src="/setup-wizard.js"></script>

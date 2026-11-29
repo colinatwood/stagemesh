@@ -188,6 +188,12 @@
     q("#templateStatus").textContent = objects.length + " OBJECT" + (objects.length === 1 ? "" : "S") + " · " + stateLabel
       + (placement?.isEditing() ? " · EDITING PLACEMENT" : "");
   };
+  const preview = globalThis.StageMeshStagePreview?.create({
+    objects: () => objects,
+    canOpen: () => !placement?.isEditing() && !drag,
+    report: (message) => { q("#templateHint").textContent = message; }
+  });
+
   const positionStageObject = (node, item) => {
     node.style.left = `${item.x}%`;
     node.style.top = `${item.y}%`;
@@ -207,6 +213,7 @@
     const empty = q(".templateEmpty");
     const visibleObjects = placement?.view() || objects;
     if (empty) empty.hidden = visibleObjects.length > 0;
+    preview?.refresh();
     visibleObjects.forEach((item) => {
       const node = document.createElement("button");
       const glyph = stageGlyphs.has(item.type) ? item.type : "marker";
