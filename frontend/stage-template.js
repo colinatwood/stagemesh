@@ -136,7 +136,7 @@
   const refreshSaved = async (selectId) => {
     const select = q("#templateSaved");
     const data = await api("GET", "/api/v1/templates");
-    select.replaceChildren(new Option("Select a saved template", ""));
+    select.replaceChildren(new Option("Select a saved project", ""));
     (data.templates || []).forEach((item) => {
       select.add(new Option(item.name + " · r" + item.revision + " · " + item.state, item.templateId));
     });
@@ -246,6 +246,26 @@
       q("#templateHint").textContent = "Stage size applied. Objects kept their relative positions.";
     } catch (error) {
       q("#templateHint").textContent = `Stage size not changed: ${error.message}.`;
+    }
+  });
+
+  q("#stageProjectNew").addEventListener("click", () => {
+    const nameInput = q("#templateName");
+    const newName = nameInput.defaultValue;
+    try {
+      assertEditorAvailable("starting a new project");
+      const hasDraft = objects.length || dimensions || serverTemplateId || persistedName !== newName;
+      if (hasDraft && !window.confirm("Start a new project and replace this local draft? Saved templates are kept.")) return;
+      writeDraft([], newName, null);
+      objects = []; selectedId = null;
+      serverTemplateId = null; serverRevision = null; serverDirty = false;
+      q("#templateSaved").value = "";
+      nameInput.value = newName;
+      renderDimensions(); render();
+      q("#templateHint").textContent = "New project started.";
+      nameInput.focus();
+    } catch (error) {
+      q("#templateHint").textContent = `New project not created: ${error.message}. Previous draft preserved.`;
     }
   });
 

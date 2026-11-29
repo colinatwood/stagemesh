@@ -27,7 +27,7 @@
       <ol id="setupSteps" class="setupSteps" aria-label="Setup progress"></ol>
       <div id="setupContent" class="setupContent"></div>
       <p id="setupStatus" role="status" aria-live="polite">Choose devices here; start streams separately in Devices when you are ready.</p>
-      <footer class="setupActions"><button id="setupBack" type="button">Back</button><button id="setupSkip" type="button">Skip for now</button><button id="setupNext" class="primary" type="button">Start setup</button></footer>
+      <footer class="setupActions"><button id="setupDesign" type="button">Design a stage</button><button id="setupBack" type="button">Back</button><button id="setupSkip" type="button">Skip for now</button><button id="setupNext" class="primary" type="button">Start setup</button></footer>
     </section>
 
     <section class="panel readinessPanel" aria-labelledby="readinessTitle">
@@ -61,8 +61,8 @@
     <section id="stage-editor" class="panel templatePanel" aria-labelledby="templateTitle">
       <div class="workspaceBar">
         <h1 id="templateTitle">Stage Editor</h1>
-        <label class="templateNameField"><span>Template</span><input id="templateName" maxlength="128" value="Untitled stage template"></label>
-        <div class="workspaceActions"><span id="templateStatus" class="tag">LOCAL DRAFT</span><button id="templateSaveServer" type="button" class="primary">Save template</button></div>
+        <label class="templateNameField"><span>Project name</span><input id="templateName" maxlength="128" value="Untitled stage template"></label>
+        <div class="workspaceActions"><span id="templateStatus" class="tag">LOCAL DRAFT</span><button id="stageProjectToggle" type="button" data-open-stage-tool="project" aria-controls="stageProjectPanel" aria-expanded="false">Project</button><button id="templateSaveServer" type="button" class="primary">Save project</button></div>
       </div>
 
       <div class="canvasToolbar">
@@ -140,22 +140,25 @@
           <div class="inspectorHeading"><i aria-hidden="true">◆</i><div><h2 id="inspectorTitle">Selection</h2><p id="templateSelectionMeta">Choose an object on the canvas</p></div></div>
           <label>Selected object<input id="templateSelectionLabel" value="No selection" readonly></label>
           <div class="inspectorCoordinates"><label>X position<input id="templateSelectionX" value="—" readonly></label><label>Y position<input id="templateSelectionY" value="—" readonly></label></div>
-          <section><h3>Draft actions</h3><button id="templateDelete" type="button" disabled>Delete selected</button><button id="templateReset" type="button">Reset draft</button></section>
-          <section><h3>Saved templates</h3><label>Library<select id="templateSaved"><option value="">Select a saved template</option></select></label><div class="inspectorCoordinates"><button id="templateLoadSaved" type="button" disabled>Load</button><button id="templateDeleteServer" type="button" disabled>Delete saved</button></div></section>
-          <section><h3>Exchange</h3><div class="inspectorCoordinates"><button id="templateImportButton" type="button">Import</button><button id="templateExport" type="button">Export</button></div><input id="templateImport" type="file" accept="application/json" hidden></section>
+          <section><h3>Draft actions</h3><button id="templateDelete" type="button" disabled>Delete selected</button><button id="templateReset" type="button">Clear stage objects</button></section>
           <p class="guard">Finish placements with a click on the stage or Save placement. Design changes never arm physical output.</p>
         </aside>
-        <aside id="stageSizePanel" class="stageSizePanel" aria-labelledby="stageSizeTitle" hidden>
-          <h2 id="stageSizeTitle">Stage size</h2>
-          <form id="stageSizeForm">
-            <label>Venue size<select id="stageSizePreset"><option value="pub">Pub / rehearsal</option><option value="club">Club</option><option value="concert" selected>Concert hall</option><option value="festival">Major festival</option><option value="custom">Custom</option></select></label>
-            <div class="inspectorCoordinates">
-              <label>Width (m)<input id="stageWidth" type="number" min="2" max="120" step="any" value="12" required></label>
-              <label>Depth (m)<input id="stageDepth" type="number" min="2" max="80" step="any" value="8" required></label>
-            </div>
-            <button id="stageSizeApply" type="submit" form="stageSizeForm" class="primary">Apply size</button>
-          </form>
-          <p class="hint">Resizing keeps your objects in the same relative positions.</p>
+        <aside id="stageProjectPanel" class="stageProjectPanel" aria-labelledby="stageProjectTitle" hidden>
+          <h2 id="stageProjectTitle" tabindex="-1">Project</h2>
+          <button id="stageProjectNew" type="button">New project</button>
+          <section><h3>Saved projects</h3><label>Library<select id="templateSaved"><option value="">Select a saved project</option></select></label><div class="inspectorCoordinates"><button id="templateLoadSaved" type="button" disabled>Load</button><button id="templateDeleteServer" type="button" disabled>Delete saved</button></div></section>
+          <section><h3>Project files</h3><div class="inspectorCoordinates"><button id="templateImportButton" type="button">Import</button><button id="templateExport" type="button">Export</button></div><input id="templateImport" type="file" accept="application/json" hidden></section>
+          <section>
+            <h3>Stage size</h3>
+            <form id="stageSizeForm">
+              <label>Venue size<select id="stageSizePreset"><option value="pub">Pub / rehearsal</option><option value="club">Club</option><option value="concert" selected>Concert hall</option><option value="festival">Major festival</option><option value="custom">Custom</option></select></label>
+              <div class="inspectorCoordinates">
+                <label>Width (m)<input id="stageWidth" type="number" min="2" max="120" step="any" value="12" required></label>
+                <label>Depth (m)<input id="stageDepth" type="number" min="2" max="80" step="any" value="8" required></label>
+              </div>
+              <button id="stageSizeApply" type="submit" form="stageSizeForm" class="primary">Apply size</button>
+            </form>
+          </section>
         </aside>
       </div>
 

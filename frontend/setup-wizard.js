@@ -33,6 +33,7 @@
   let index = 0, generation = 0, busy = false, loading = false, data = null, fields = {}, assessment = null;
   const skipped = new Set();
   const content = q("#setupContent"), next = q("#setupNext"), back = q("#setupBack"), skip = q("#setupSkip");
+  const design = q("#setupDesign");
   const status = text => { if (q("#setupStatus").textContent !== text) q("#setupStatus").textContent = text; };
   const add = (tag, text, parent = content) => { const node = document.createElement(tag); if (text) node.textContent = text; parent.appendChild(node); return node; };
   const field = (key, caption, type = "select", options = []) => {
@@ -51,6 +52,7 @@
     back.disabled = index === 0 || busy;
     back.hidden = index === 0;
     skip.hidden = index === 0 || index === 5; skip.disabled = busy;
+    design.hidden = index !== 0;
     next.disabled = busy || loading || (index === 5 && assessment?.ready !== true);
     next.textContent = busy ? "Saving…" : index === 0 ? "Start setup" : index === 5 ? "Finish and open Devices" : `Save ${keys[index]} + continue`;
     for (const input of Object.values(fields)) input.disabled = busy;
@@ -146,7 +148,7 @@
       add("p", "Choose audio, MIDI and lighting one step at a time.");
       const points = add("ul", "");
       ["Save applies only the current step.", "Skip keeps your previous settings.", "Setup never starts streams; use Devices to activate them."].forEach(text => add("li", text, points));
-      add("p", "Use the top menu to switch workspaces. Return to Setup any time.");
+      add("p", "To work on a layout first, choose Design a stage. You can return to Setup any time.");
       status("Connect your hardware, then start setup. You can skip controls you are not using."); controls(); return;
     }
     loading = true; controls(); status("Reading current connections…");

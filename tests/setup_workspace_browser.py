@@ -80,6 +80,57 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         ids = page.locator('[id]').evaluate_all("nodes => nodes.map(node => node.id)")
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_project_workflow_stays_on_canvas_and_leaves_setup_unreviewed(self):
+        page = self.fixture()
+        saved = []
+        def templates(route):
+            if route.request.method == "POST":
+                saved.append({**route.request.post_data_json,
+                              "templateId": f"project-{len(saved) + 1}",
+                              "revision": 1, "state": "draft"})
+                route.fulfill(json=saved[-1])
+            else:
+                route.fulfill(json={"templates": saved})
+
+        page.route("**/api/v1/templates", templates)
+        page.get_by_role("button", name="Design a stage").press("Enter")
+        self.assert_one_workspace(page, "stage-editor")
+        self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.setup.review.v1')"))
+        page.get_by_role("button", name="Browse layouts").click()
+        page.locator(".templatePreset").first.get_by_role("button", name="Apply").click()
+        page.get_by_label("Project name").fill("Pub rehearsal")
+        project = page.get_by_role("button", name="Project", exact=True)
+        project.press("Enter")
+        self.assertEqual(project.get_attribute("aria-expanded"), "true")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "stageProjectTitle")
+        self.assertTrue(page.locator("#templateCanvas").is_visible())
+        self.assertTrue(page.locator("#templateSaved").is_visible())
+        self.assertTrue(page.get_by_role("button", name="Export", exact=True).is_visible())
+        self.assertTrue(page.get_by_role("button", name="Apply size").is_visible())
+
+        save = page.get_by_role("button", name="Save project")
+        save.click()
+        page.wait_for_function("document.querySelector('#templateStatus').textContent.includes('SERVER r1')")
+        self.assertEqual(saved[0]["name"], "Pub rehearsal")
+
+        command = page.get_by_role("button", name="New project")
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        command.click()
+        self.assertEqual(page.get_by_label("Project name").input_value(), "Pub rehearsal")
+        self.assertEqual(page.locator("#templateCanvas .templateObject").count(), 6)
+        page.once("dialog", lambda dialog: dialog.accept())
+        command.click()
+        self.assertEqual(page.get_by_label("Project name").input_value(), "Untitled stage template")
+        self.assertEqual(page.locator("#templateCanvas .templateObject").count(), 0)
+        self.assertEqual(page.evaluate("document.activeElement.id"), "templateName")
+        self.assert_one_workspace(page, "stage-editor")
+        page.get_by_label("Project name").fill("Festival")
+        save.click()
+        page.wait_for_function("document.querySelector('#templateStatus').textContent.includes('SERVER r1')")
+        self.assertEqual([item["name"] for item in saved], ["Pub rehearsal", "Festival"])
+        self.assertEqual(page.evaluate("setupWrites.length"), 0)
+        self.assertEqual(self.errors, [])
+
     def test_pub_to_festival_resizes_the_existing_draft_and_perspective(self):
         page = self.fixture()
         page.get_by_role("link", name="Stage Editor").click()
@@ -90,7 +141,7 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
             return page.evaluate("JSON.parse(localStorage.getItem('stagemesh.stage-template.v1'))")
         original = draft()["objects"]
         self.assertEqual(len(original), 3)
-        tools.select_option("size")
+        tools.select_option("project")
         venue = page.get_by_label("Venue size")
         venue.select_option("pub")
         page.get_by_role("button", name="Apply size").click()
