@@ -172,9 +172,12 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         original = render.evaluate("node => node.toDataURL()")
         angle = page.get_by_role("slider", name="Camera angle")
         angle.press("End")
+        self.assertEqual(angle.get_attribute("aria-valuetext"), "42 degrees right")
+        self.assertEqual(page.locator("#stageCameraReadout").inner_text(), "+42°")
         page.wait_for_function("data => document.querySelector('#stageRender').toDataURL() !== data", arg=original)
         page.get_by_role("button", name="Reset camera").click()
         self.assertEqual(angle.input_value(), "-18")
+        self.assertEqual(angle.get_attribute("aria-valuetext"), "18 degrees left")
         self.assertEqual(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"), saved)
         self.assertEqual(page.evaluate("setupWrites.length"), 0)
 

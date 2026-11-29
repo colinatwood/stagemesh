@@ -107,7 +107,11 @@
             <canvas id="stageRender" role="img" aria-label="Perspective view of the stage" aria-describedby="stagePerspectiveSummary"></canvas>
             <div class="stageCamera">
               <span id="stagePerspectiveSummary">Preview the layout from the audience.</span>
-              <label>Camera angle <input id="stageCameraAngle" type="range" min="-42" max="42" step="1" value="-18"></label>
+              <div class="stageCameraAngle">
+                <label for="stageCameraAngle">Camera angle</label>
+                <span id="stageCameraReadout" aria-hidden="true">−18°</span>
+                <input id="stageCameraAngle" type="range" min="-42" max="42" step="1" value="-18" aria-valuetext="18 degrees left">
+              </div>
               <button id="stageCameraReset" type="button">Reset camera</button>
             </div>
           </section>
@@ -126,7 +130,7 @@
       </div>
 
       <div class="templateDock" aria-labelledby="templateLibraryTitle">
-        <div class="dockHead"><div><span class="eyebrow">Venue starters</span><h2 id="templateLibraryTitle">Layout library</h2></div><span>Drag a layout onto the stage or apply it</span></div>
+        <div class="dockHead"><h2 id="templateLibraryTitle">Layout library</h2><p>Drag onto the stage or choose Apply.</p></div>
         <div id="templatePresets" class="templatePresets"></div>
       </div>
     </section>

@@ -168,8 +168,16 @@
       if (canOpen()) setView(true);
       else report("Save or cancel the current placement before opening Perspective.");
     });
-    angle.addEventListener("input", scheduleDraw);
-    reset.addEventListener("click", () => { angle.value = angle.defaultValue; scheduleDraw(); });
+    const readout = q("stageCameraReadout");
+    const updateAngle = () => {
+      const degrees = Number(angle.value);
+      const direction = degrees < 0 ? "left" : "right";
+      readout.textContent = `${degrees < 0 ? "−" : degrees > 0 ? "+" : ""}${Math.abs(degrees)}°`;
+      angle.setAttribute("aria-valuetext", degrees ? `${Math.abs(degrees)} degrees ${direction}` : "Centered");
+      scheduleDraw();
+    };
+    angle.addEventListener("input", updateAngle);
+    reset.addEventListener("click", () => { angle.value = angle.defaultValue; updateAngle(); });
     new ResizeObserver(scheduleDraw).observe(canvas);
     planButton.parentElement.hidden = false;
     return {refresh};
