@@ -19,7 +19,6 @@
         <a href="#operations">◉ <span>Devices</span></a>
         <a href="#activity-panel">▤ <span>Reports</span></a>
       </nav>
-      <div class="appIdentity">Workspace</div>
     </header>
 
     <div id="workspaceStatus" class="workspaceStatus" role="status" aria-live="polite">Review your connections in Setup before testing.</div>
@@ -61,23 +60,22 @@
 
     <section id="stage-editor" class="panel templatePanel" aria-labelledby="templateTitle">
       <div class="workspaceBar">
-        <div><span class="eyebrow">Design workspace</span><h1 id="templateTitle">Stage template editor</h1></div>
+        <h1 id="templateTitle">Stage Editor</h1>
         <label class="templateNameField"><span>Template</span><input id="templateName" maxlength="128" value="Untitled stage template"></label>
         <div class="workspaceActions"><span id="templateStatus" class="tag">LOCAL DRAFT</span><button id="templateSaveServer" type="button" class="primary">Save template</button></div>
       </div>
 
       <div class="editorGrid">
         <aside class="objectPalette" aria-labelledby="objectPaletteTitle">
-          <div class="segmented"><button class="active" type="button">Objects</button><button type="button" disabled>Layouts</button></div>
-          <h2 id="objectPaletteTitle" class="visuallyHidden">Stage objects</h2>
+          <h2 id="objectPaletteTitle">Stage objects</h2>
           <label class="searchField"><span class="visuallyHidden">Filter objects</span><input id="templateObjectSearch" type="search" placeholder="Search objects…"></label>
           <div class="paletteList" role="group" aria-label="Object type">
-            <button class="paletteItem active" type="button" data-template-kind="performer" aria-pressed="true"><i aria-hidden="true">●</i><span><strong>Performer</strong><small>Vocalist, musician, presenter</small></span></button>
-            <button class="paletteItem" type="button" data-template-kind="microphone" aria-pressed="false"><i aria-hidden="true">♩</i><span><strong>Microphone</strong><small>Vocal or instrument input</small></span></button>
-            <button class="paletteItem" type="button" data-template-kind="monitor" aria-pressed="false"><i aria-hidden="true">◩</i><span><strong>Monitor</strong><small>Floor monitor or wedge</small></span></button>
-            <button class="paletteItem" type="button" data-template-kind="speaker" aria-pressed="false"><i aria-hidden="true">▣</i><span><strong>Speaker</strong><small>PA, side fill, or delay</small></span></button>
-            <button class="paletteItem" type="button" data-template-kind="light" aria-pressed="false"><i aria-hidden="true">☀</i><span><strong>Light</strong><small>Spot, wash, or beam</small></span></button>
-            <button class="paletteItem" type="button" data-template-kind="marker" aria-pressed="false"><i aria-hidden="true">⚑</i><span><strong>Marker</strong><small>Stage position or cue point</small></span></button>
+            <button class="paletteItem active" type="button" data-template-kind="performer" aria-pressed="true"><i class="stageGlyph stageGlyph-performer" aria-hidden="true"></i><span><strong>Performer</strong><small>Vocalist, musician, presenter</small></span></button>
+            <button class="paletteItem" type="button" data-template-kind="microphone" aria-pressed="false"><i class="stageGlyph stageGlyph-microphone" aria-hidden="true"></i><span><strong>Microphone</strong><small>Vocal or instrument input</small></span></button>
+            <button class="paletteItem" type="button" data-template-kind="monitor" aria-pressed="false"><i class="stageGlyph stageGlyph-monitor" aria-hidden="true"></i><span><strong>Monitor</strong><small>Floor monitor or wedge</small></span></button>
+            <button class="paletteItem" type="button" data-template-kind="speaker" aria-pressed="false"><i class="stageGlyph stageGlyph-speaker" aria-hidden="true"></i><span><strong>Speaker</strong><small>PA, side fill, or delay</small></span></button>
+            <button class="paletteItem" type="button" data-template-kind="light" aria-pressed="false"><i class="stageGlyph stageGlyph-light" aria-hidden="true"></i><span><strong>Light</strong><small>Spot, wash, or beam</small></span></button>
+            <button class="paletteItem" type="button" data-template-kind="marker" aria-pressed="false"><i class="stageGlyph stageGlyph-marker" aria-hidden="true"></i><span><strong>Marker</strong><small>Stage position or cue point</small></span></button>
           </div>
           <p id="templateObjectSearchStatus" class="visuallyHidden" role="status" aria-live="polite">6 object types available.</p>
           <div class="paletteAdd">
@@ -88,16 +86,23 @@
         </aside>
 
         <div class="canvasWorkspace">
-          <div class="canvasToolbar"><div><strong>Main Stage</strong><span>Standard venue · 12 m × 8 m</span></div><div class="canvasTools" aria-hidden="true"><span>↖</span><span>✋</span><span>⌗</span><span>100%</span><span>▦</span></div></div>
-          <div id="templateCanvas" class="templateCanvas" tabindex="0" aria-label="Editable stage template canvas">
-            <div class="stageArchitecture" aria-hidden="true"><span class="truss"></span><span class="deck"></span><span class="audience"></span></div>
-            <span class="templateEmpty">Choose an object or apply a layout to begin.</span>
+          <div class="canvasToolbar">
+            <h2>Stage plan</h2>
+            <button id="templateGridToggle" type="button" aria-controls="templateCanvas" aria-pressed="true">Grid</button>
+          </div>
+          <div class="stagePlot">
+            <div class="stagePlotRear"><span>Upstage</span></div>
+            <div id="templateCanvas" class="templateCanvas" tabindex="0" aria-label="Editable stage template canvas" aria-describedby="templateHint">
+              <div class="stageGridLines" aria-hidden="true"></div>
+              <span class="templateEmpty">Choose an object or apply a layout to begin.</span>
+            </div>
+            <div class="stagePlotFront"><span>Downstage</span></div>
+            <div class="stageAudience"><span>Audience</span></div>
           </div>
           <p id="templateHint" class="canvasHint" role="status">Right-click an object type or layout for options. Click a placed object to edit; click the stage to save. Escape cancels.</p>
         </div>
 
         <aside class="templateInspector" aria-labelledby="inspectorTitle">
-          <div class="segmented"><button class="active" type="button">Inspector</button><button type="button" disabled>Stage</button></div>
           <div class="inspectorHeading"><i aria-hidden="true">◆</i><div><h2 id="inspectorTitle">Selection</h2><p id="templateSelectionMeta">Choose an object on the canvas</p></div></div>
           <label>Selected object<input id="templateSelectionLabel" value="No selection" readonly></label>
           <div class="inspectorCoordinates"><label>X position<input id="templateSelectionX" value="—" readonly></label><label>Y position<input id="templateSelectionY" value="—" readonly></label></div>
