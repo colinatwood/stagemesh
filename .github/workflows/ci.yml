@@ -59,7 +59,7 @@ jobs:
           - os: windows-latest
             name: Windows x64
             artifact: stagemesh-platform-windows
-          - os: macos-14
+          - os: macos-15
             name: macOS Apple Silicon
             artifact: stagemesh-platform-macos
     runs-on: ${{ matrix.os }}

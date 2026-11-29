@@ -122,7 +122,7 @@ jobs:
             native_engine: build-desktop-native/native/stagemesh_engine
             binary_suffix: ""
             distribution_channel: standard
-          - os: macos-14
+          - os: macos-15
             native_engine: build-desktop-native/native/stagemesh_engine
             binary_suffix: ""
             distribution_channel: standard
