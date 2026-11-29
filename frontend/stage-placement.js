@@ -35,7 +35,9 @@
         host.render(); sync();
       });
     }
-    const instructions = document.createElement("p"); panel.appendChild(instructions);
+    const instructions = document.createElement("p");
+    instructions.id = "stagePlacementInstructions"; panel.appendChild(instructions);
+    panel.setAttribute("aria-describedby", instructions.id);
     const actions = document.createElement("div"); actions.className = "stageOptionActions"; panel.appendChild(actions);
     const button = (text, action) => {
       const node = document.createElement("button"); node.type = "button"; node.textContent = text;
@@ -44,7 +46,7 @@
     const move = button("Place on stage", () => {
       if (!session) return;
       session.phase = "placing"; save.disabled = true; canvas.focus();
-      host.hint("Move onto the stage and click to place. Adjust orientation or drag, then click the stage again to save. Escape cancels.");
+      host.hint("Click the stage to place with a pointer, or press Enter to place at the entered coordinates. Escape cancels.");
     });
     const save = button("Save placement", () => commit());
     button("Cancel", () => cancel());
@@ -129,18 +131,23 @@
       return {x: Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100)),
         y: Math.max(0, Math.min(100, (event.clientY - rect.top) / rect.height * 100))};
     };
+    const advancePlacement = (position) => {
+      if (session.phase === "adjusting") { commit(); return; }
+      if (session.phase !== "placing" || !position || !transform({...session.transform, ...position})) return;
+      session.phase = "adjusting"; host.render(); sync();
+      host.hint("Placed. Press Enter on the canvas, click the stage, or choose Save placement to save.");
+    };
     canvas.addEventListener("click", event => {
       if (!session || event.button > 0) return;
       event.preventDefault(); event.stopImmediatePropagation();
       if (suppressClick) { suppressClick = false; return; }
-      if (session.phase === "placing") {
-        const p = point(event);
-        if (p && transform({...session.transform, ...p})) {
-          session.phase = "adjusting"; host.render(); sync();
-          host.hint("Placed. Drag or adjust orientation, then left-click the stage again to save.");
-        }
-      } else if (session.phase === "adjusting") commit();
+      advancePlacement(point(event));
     }, true);
+    canvas.addEventListener("keydown", event => {
+      if (!session || event.target !== canvas || event.key !== "Enter") return;
+      event.preventDefault();
+      if (!event.repeat) advancePlacement(session.transform);
+    });
     canvas.addEventListener("pointerdown", event => {
       if (!gesture) suppressClick = false;
       if (!session || session.phase !== "adjusting" || gesture || event.button !== 0) return;

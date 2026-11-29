@@ -80,6 +80,28 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         ids = page.locator('[id]').evaluate_all("nodes => nodes.map(node => node.id)")
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_keyboard_places_and_saves_object_with_a_text_perspective(self):
+        page = self.fixture(768, 1024)
+        page.get_by_role("link", name="Stage Editor").click()
+        page.get_by_role("button", name="Add objects").press("Enter")
+        page.locator("#templateObjectLabel").fill("Keyboard vocal")
+        page.locator("#templateAdd").press("Enter")
+        modal = page.get_by_role("dialog", name="Stage object options")
+        modal.get_by_label("X position (%)").fill("34")
+        modal.get_by_label("Y position (%)").fill("62")
+        modal.get_by_label("Orientation (degrees)").fill("90")
+        modal.get_by_role("button", name="Place on stage").press("Enter")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "templateCanvas")
+        page.keyboard.press("Enter")
+        self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"))
+        page.keyboard.press("Enter")
+        self.assertFalse(modal.is_visible())
+        page.get_by_role("button", name="Perspective").press("Enter")
+        page.locator("#stageObjectDetails summary").press("Enter")
+        self.assertEqual(page.locator("#stageObjectList li").inner_text(),
+                         "Keyboard vocal (performer). X 34%, Y 62%, heading 90°.")
+        self.assertEqual(self.errors, [])
+
     def test_local_typeface_and_motion_preferences(self):
         page = self.fixture()
         page.get_by_role("link", name="Stage Editor").click()
@@ -212,7 +234,7 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_empty_stage_shortcuts_open_tools_and_wait_for_an_explicit_edit(self):
-        page = self.fixture(390, 844)
+        page = self.fixture(320, 844)
         page.get_by_role("link", name="Stage Editor").click()
         empty = page.get_by_role("region", name="Build your stage")
         empty.get_by_role("button", name="Add objects").press("Enter")
