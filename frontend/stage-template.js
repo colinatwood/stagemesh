@@ -21,6 +21,9 @@
     club: {name: "Small club", description: "Compact vocal, guitar, drum, and monitor layout", objects: [
       ["performer", "Lead vocal", 50, 42], ["microphone", "Vocal mic", 50, 53], ["monitor", "Wedge L", 35, 62], ["monitor", "Wedge R", 65, 62], ["speaker", "Main L", 16, 30], ["speaker", "Main R", 84, 30]
     ]},
+    rehearsal: {name: "Duo rehearsal", description: "Two players with a vocal mic for a compact rehearsal", objects: [
+      ["performer", "Player 1", 35, 40], ["performer", "Player 2", 65, 40], ["microphone", "Vocal mic", 50, 64]
+    ]},
     arena: {name: "Arena stage", description: "Frontline, backline, PA, and side-fill starter layout", objects: [
       ["performer", "Lead vocal", 50, 40], ["performer", "Drums", 50, 25], ["performer", "Bass", 32, 42], ["performer", "Keys", 68, 42], ["microphone", "Vocal mic", 50, 52], ["monitor", "Side-fill L", 18, 50], ["monitor", "Side-fill R", 82, 50], ["speaker", "PA L", 9, 26], ["speaker", "PA R", 91, 26], ["light", "Front wash", 50, 10]
     ]},
@@ -50,8 +53,19 @@
       if (item.rotation !== undefined && (typeof item.rotation !== "number" || !Number.isFinite(item.rotation) || item.rotation < 0 || item.rotation >= 360)) fail("orientation must be a finite number from 0 up to 360 degrees");
       return {...item, id, type, x, y};
     });
-    return {version: 1, name: parsed.name === undefined ? fallbackName : parsed.name, objects: normalized};
+    const result = {version: 1, name: parsed.name === undefined ? fallbackName : parsed.name, objects: normalized};
+    const {dimensions} = parsed;
+    if (dimensions !== undefined) {
+      if (!dimensions || typeof dimensions !== "object" || Array.isArray(dimensions)
+          || !Number.isFinite(dimensions.width) || dimensions.width < 2 || dimensions.width > 120
+          || !Number.isFinite(dimensions.depth) || dimensions.depth < 2 || dimensions.depth > 80) {
+        throw new Error("stage width must be 2–120 m and depth must be 2–80 m");
+      }
+      result.dimensions = {width: dimensions.width, depth: dimensions.depth};
+    }
+    return result;
   };
+  let dimensions;
   let persistedName = q("#templateName").value;
   let pendingAction = null;
   const assertEditorAvailable = (action) => {
@@ -68,10 +82,11 @@
   const endAsyncAction = (operation) => {
     if (pendingAction === operation) pendingAction = null;
   };
-  const writeDraft = (nextObjects = objects, nextName = q("#templateName").value) => {
+  const writeDraft = (nextObjects = objects, nextName = q("#templateName").value, nextDimensions = dimensions) => {
     if (typeof nextName !== "string" || !nextName.trim() || nextName.length > 128) throw new Error("template name must contain 1–128 characters");
-    localStorage.setItem(storageKey, JSON.stringify({version: 1, name: nextName, objects: nextObjects}));
+    localStorage.setItem(storageKey, JSON.stringify({version: 1, name: nextName, objects: nextObjects, dimensions: nextDimensions ?? undefined}));
     persistedName = nextName;
+    dimensions = nextDimensions ?? undefined;
   };
   const save = () => {
     writeDraft();
@@ -88,6 +103,7 @@
       if (serialized === null) return;
       const parsed = validateTemplateDocument(JSON.parse(serialized), {fallbackName: q("#templateName").value});
       objects = parsed.objects;
+      dimensions = parsed.dimensions;
       q("#templateName").value = parsed.name;
       persistedName = parsed.name;
     } catch (error) {
@@ -139,10 +155,10 @@
         throw new Error("server template identity or revision is invalid");
       }
       const document = validateTemplateDocument(item);
-      writeDraft(document.objects, document.name);
+      writeDraft(document.objects, document.name, document.dimensions ?? null);
       serverTemplateId = item.templateId; serverRevision = item.revision; serverDirty = false;
       objects = document.objects; selectedId = null; q("#templateName").value = document.name;
-      render();
+      renderDimensions(); render();
       q("#templateDeleteServer").disabled = false;
       q("#templateHint").textContent = "Loaded server revision " + serverRevision + ". Local edits must be saved as a new revision.";
     } finally { endAsyncAction(operation); }
@@ -152,7 +168,7 @@
     const operation = beginAsyncAction(action);
     try {
       const nameInput = q("#templateName");
-      const document = {name: nameInput.value.trim() || "Untitled stage template", objects: objects};
+      const document = {name: nameInput.value.trim() || "Untitled stage template", objects, dimensions};
       try { replaceLocalDraft(objects, selectedId, document.name); }
       catch (error) { nameInput.value = persistedName; throw error; }
       const item = serverTemplateId
@@ -188,8 +204,54 @@
     q("#templateStatus").textContent = objects.length + " OBJECT" + (objects.length === 1 ? "" : "S") + " · " + stateLabel
       + (placement?.isEditing() ? " · EDITING PLACEMENT" : "");
   };
+  const defaultDimensions = {width: 12, depth: 8};
+  const venueSizes = {
+    pub: {width: 4, depth: 3},
+    club: {width: 8, depth: 5},
+    concert: defaultDimensions,
+    festival: {width: 26, depth: 16}
+  };
+  const venueForm = q("#stageSizeForm");
+  const venueSize = q("#stageSizePreset");
+  const stageWidth = q("#stageWidth");
+  const stageDepth = q("#stageDepth");
+  const formatDistance = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+  const renderDimensions = () => {
+    const {width, depth} = dimensions ?? defaultDimensions;
+    stageWidth.value = width;
+    stageDepth.value = depth;
+    venueSize.value = Object.keys(venueSizes).find(key =>
+      venueSizes[key].width === width && venueSizes[key].depth === depth) ?? "custom";
+    q("#stageDimensions").textContent = `${formatDistance.format(width)} × ${formatDistance.format(depth)} m`;
+    q("#stagePlan").style.setProperty("--stage-ratio", Math.max(.6, Math.min(3, width / depth)));
+  };
+  venueSize.addEventListener("change", () => {
+    const size = venueSizes[venueSize.value];
+    if (!size) { stageWidth.focus(); return; }
+    stageWidth.value = size.width;
+    stageDepth.value = size.depth;
+  });
+  for (const field of [stageWidth, stageDepth]) {
+    field.addEventListener("input", () => { venueSize.value = "custom"; });
+  }
+  venueForm.addEventListener("submit", event => {
+    event.preventDefault();
+    try {
+      assertEditorAvailable("resizing the stage");
+      const width = stageWidth.valueAsNumber, depth = stageDepth.valueAsNumber;
+      if (!venueForm.reportValidity()) return;
+      writeDraft(objects, persistedName, {width, depth});
+      if (serverTemplateId) serverDirty = true;
+      renderDimensions(); render();
+      q("#templateHint").textContent = "Stage size applied. Objects kept their relative positions.";
+    } catch (error) {
+      q("#templateHint").textContent = `Stage size not changed: ${error.message}.`;
+    }
+  });
+
   const preview = globalThis.StageMeshStagePreview?.create({
     objects: () => objects,
+    dimensions: () => dimensions ?? defaultDimensions,
     canOpen: () => !placement?.isEditing() && !drag,
     report: (message) => { q("#templateHint").textContent = message; }
   });
@@ -427,7 +489,7 @@
     let exported;
     try {
       assertEditorAvailable("exporting the draft");
-      exported = validateTemplateDocument({version: 1, name: nameInput.value, objects});
+      exported = validateTemplateDocument({version: 1, name: nameInput.value, objects, dimensions});
     } catch (error) {
       q("#templateHint").textContent = `Export not created: ${error.message}. Local draft preserved.`;
       return;
@@ -451,10 +513,10 @@
       operation = beginAsyncAction(action);
       const imported = validateTemplateDocument(JSON.parse(await file.text()), {allowObjectDefaults: true, fallbackName: q("#templateName").value});
       // Persist the complete validated replacement before changing the visible draft.
-      writeDraft(imported.objects, imported.name);
+      writeDraft(imported.objects, imported.name, imported.dimensions ?? null);
       objects = imported.objects; selectedId = null; q("#templateName").value = imported.name;
       if (serverTemplateId) serverDirty = true;
-      render(); q("#templateHint").textContent = "Template imported into the local draft.";
+      renderDimensions(); render(); q("#templateHint").textContent = "Template imported into the local draft.";
     } catch (error) { q("#templateHint").textContent = `Import rejected: ${error.message}`; }
     finally { endAsyncAction(operation); event.target.value = ""; }
   });
@@ -467,7 +529,7 @@
       q("#templateHint").textContent = "Save or cancel the current edit before changing workspaces.";
     }
   });
-  load(); render();
+  load(); renderDimensions(); render();
   renderPresets();
   refreshSaved("").catch((error) => {
     q("#templateHint").textContent = "Server template library unavailable: " + error.message + ". Local editing remains available.";

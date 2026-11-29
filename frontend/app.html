@@ -70,7 +70,10 @@
           <button id="stagePlanButton" type="button" aria-controls="stagePlan" aria-pressed="true"><span class="stageViewIcon planIcon" aria-hidden="true"></span>Plan</button>
           <button id="stagePerspectiveButton" type="button" aria-controls="stagePerspective" aria-pressed="false"><span class="stageViewIcon perspectiveIcon" aria-hidden="true"></span>Perspective</button>
         </div>
-        <button id="templateGridToggle" type="button" aria-controls="templateCanvas" aria-pressed="true">Grid</button>
+        <div class="stageCanvasControls">
+          <span id="stageDimensions" aria-live="polite">12 × 8 m</span>
+          <button id="templateGridToggle" type="button" aria-controls="templateCanvas" aria-pressed="true">Grid</button>
+        </div>
       </div>
 
       <div class="editorGrid">
@@ -141,6 +144,18 @@
           <section><h3>Saved templates</h3><label>Library<select id="templateSaved"><option value="">Select a saved template</option></select></label><div class="inspectorCoordinates"><button id="templateLoadSaved" type="button" disabled>Load</button><button id="templateDeleteServer" type="button" disabled>Delete saved</button></div></section>
           <section><h3>Exchange</h3><div class="inspectorCoordinates"><button id="templateImportButton" type="button">Import</button><button id="templateExport" type="button">Export</button></div><input id="templateImport" type="file" accept="application/json" hidden></section>
           <p class="guard">Finish placements with a click on the stage or Save placement. Design changes never arm physical output.</p>
+        </aside>
+        <aside id="stageSizePanel" class="stageSizePanel" aria-labelledby="stageSizeTitle" hidden>
+          <h2 id="stageSizeTitle">Stage size</h2>
+          <form id="stageSizeForm">
+            <label>Venue size<select id="stageSizePreset"><option value="pub">Pub / rehearsal</option><option value="club">Club</option><option value="concert" selected>Concert hall</option><option value="festival">Major festival</option><option value="custom">Custom</option></select></label>
+            <div class="inspectorCoordinates">
+              <label>Width (m)<input id="stageWidth" type="number" min="2" max="120" step="any" value="12" required></label>
+              <label>Depth (m)<input id="stageDepth" type="number" min="2" max="80" step="any" value="8" required></label>
+            </div>
+            <button id="stageSizeApply" type="submit" form="stageSizeForm" class="primary">Apply size</button>
+          </form>
+          <p class="hint">Resizing keeps your objects in the same relative positions.</p>
         </aside>
       </div>
 

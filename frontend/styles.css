@@ -195,7 +195,12 @@ input,select{min-height:36px;border-radius:5px;background:#0b1722;border-color:#
     linear-gradient(transparent 46%, currentColor 46% 54%, transparent 54%);
 }
 .perspectiveIcon { transform: rotate(30deg) skewX(-18deg) scale(.82); border-radius: 2px; }
-.canvasToolbar > button { grid-column: 3; justify-self: end; }
+.stageCanvasControls { grid-column: 3; justify-self: end; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#stageDimensions { color: var(--chrome-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stageSizePanel { min-width: 0; padding: 16px; background: #111625; }
+.stageSizePanel h2 { margin: 0 0 12px; font-size: 16px; }
+.stageSizePanel form { display: grid; gap: 12px; }
+.stageSizePanel :is(input, select) { display: block; width: 100%; margin-top: 5px; }
 .stagePerspective {
   background:
     radial-gradient(ellipse at 50% 100%, #161a30, transparent 55%),
@@ -247,9 +252,9 @@ input,select{min-height:36px;border-radius:5px;background:#0b1722;border-color:#
   #stage-editor .canvasToolbar .deviceMenuLabel { grid-column: 1 / -1; }
   #stage-editor .canvasToolbar select { flex: 1; min-width: 0; }
   .stageViewSwitch { grid-column: 1; justify-self: start; }
-  .canvasToolbar > button { grid-column: 2; }
+  .stageCanvasControls { grid-column: 2; }
 }
-.canvasToolbar > button[aria-pressed="true"] {
+.stageCanvasControls button[aria-pressed="true"] {
   border-color: #688ee6;
   background: #233559;
   color: #e7efff;
@@ -274,10 +279,15 @@ input,select{min-height:36px;border-radius:5px;background:#0b1722;border-color:#
   background: repeating-linear-gradient(120deg, #273448 0 2px, #162130 2px 14px);
 }
 .stagePlotRear span, .stageAudience span { padding: 3px 12px; background: #111a28; }
+.stagePlot > :is(.stagePlotRear, .stageDeck, .stagePlotFront) {
+  width: min(100%, calc(560px * var(--stage-ratio, 1.5)));
+  margin-inline: auto;
+}
 .templateCanvas {
+  aspect-ratio: var(--stage-ratio, 1.5);
   position: relative;
   isolation: isolate;
-  min-height: clamp(320px, 52vh, 560px);
+  min-height: 290px;
   overflow: hidden;
   outline: 1px solid #526781;
   outline-offset: -1px;
@@ -497,8 +507,8 @@ input,select{min-height:36px;border-radius:5px;background:#0b1722;border-color:#
 .deviceOptions{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:6px}.deviceOptions summary{cursor:pointer;font-weight:600}.deviceOptions[open]>summary{margin-bottom:12px}
 #operations .deviceIdentity{display:none}#operations[data-show-device-ids] .deviceIdentity{display:block}
 #stage-editor[data-stage-tool] .editorGrid{grid-template-columns:minmax(0,1fr);align-items:start}#stage-editor[data-stage-tool] .canvasWorkspace{grid-column:1;grid-row:1}#stage-editor[data-stage-tool] .templateDock{margin:0}
-@media(min-width:1000px){#stage-editor[data-stage-tool]:not([data-stage-tool="canvas"]) .editorGrid{grid-template-columns:minmax(0,1fr) 280px}#stage-editor[data-stage-tool] .objectPalette,#stage-editor[data-stage-tool] .templateInspector,#stage-editor[data-stage-tool] .templateDock{grid-column:2;grid-row:1}}
-@media(max-width:999px){#stage-editor[data-stage-tool]:not([data-stage-tool="canvas"]) .canvasWorkspace{grid-row:2}#stage-editor[data-stage-tool] .objectPalette,#stage-editor[data-stage-tool] .templateInspector,#stage-editor[data-stage-tool] .templateDock{grid-column:1;grid-row:1}}
+@media(min-width:1000px){#stage-editor[data-stage-tool]:not([data-stage-tool="canvas"]) .editorGrid{grid-template-columns:minmax(0,1fr) 280px}#stage-editor[data-stage-tool] .objectPalette,#stage-editor[data-stage-tool] .templateInspector,#stage-editor[data-stage-tool] .templateDock,#stage-editor[data-stage-tool] .stageSizePanel{grid-column:2;grid-row:1}}
+@media(max-width:999px){#stage-editor[data-stage-tool]:not([data-stage-tool="canvas"]) .canvasWorkspace{grid-row:2}#stage-editor[data-stage-tool] .objectPalette,#stage-editor[data-stage-tool] .templateInspector,#stage-editor[data-stage-tool] .templateDock,#stage-editor[data-stage-tool] .stageSizePanel{grid-column:1;grid-row:1}}
 @media(max-width:650px){.templateObject strong{max-width:76px}}
 .setupWizard{max-width:960px;margin:0 auto;padding:24px}.setupHeading{display:flex;align-items:start;justify-content:space-between;gap:12px}.setupHeading h1{margin:5px 0 12px;font-size:26px}
 .setupSteps{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:8px 0 18px;padding:0}.setupSteps li{padding:7px 10px;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:12px}.setupSteps [aria-current]{border-color:var(--accent);color:var(--text);background:var(--accentBg)}

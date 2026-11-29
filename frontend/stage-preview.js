@@ -10,16 +10,20 @@
     ["marker", {color: "#ffa5c6", parts: [[.33, .33, .06, 0], [.08, .08, .44, .06]]}],
   ]);
 
-  const paintStage = (ctx, width, height, items, angle) => {
+  const paintStage = (ctx, width, height, items, angle, dimensions) => {
     const yaw = angle * radians;
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const stageWidth = dimensions.width, stageDepth = dimensions.depth;
+    const scaleX = stageWidth / 12, scaleY = stageDepth / 8;
+    const cameraDistance = Math.max(16, Math.hypot(stageWidth, stageDepth) * 1.53);
+    const stagePoint = ([x, y, z]) => [x * scaleX, y * scaleY, z];
     const cameraPoint = ([x, y, z]) => {
       const depth = x * sin + y * cos;
-      const perspective = 22 / (22 - depth * .83 - z * .55);
+      const perspective = cameraDistance / (cameraDistance - depth * .83 - z * .55);
       return [(x * cos - y * sin) * perspective, (depth * .55 - z * .83) * perspective];
     };
     const corners = [[-6, -4], [6, -4], [6, 4], [-6, 4]];
-    const extent = corners.flatMap(([x, y]) => [cameraPoint([x, y, 2.7]), cameraPoint([x, y, -.6])]);
+    const extent = corners.flatMap(([x, y]) => [cameraPoint(stagePoint([x, y, 2.7])), cameraPoint(stagePoint([x, y, -.6]))]);
     const minX = Math.min(...extent.map(point => point[0])), maxX = Math.max(...extent.map(point => point[0]));
     const minY = Math.min(...extent.map(point => point[1])), maxY = Math.max(...extent.map(point => point[1]));
     const scale = Math.min((width * .88) / (maxX - minX), (height * .79) / (maxY - minY));
@@ -57,49 +61,53 @@
       face(top, color + "ab", color);
     };
 
+    const stageLine = (points, color, weight) => line(points.map(stagePoint), color, weight);
+    const stageBox = (x, y, base, w, d, h, color) =>
+      box(x * scaleX, y * scaleY, base, w * scaleX, d * scaleY, h, color);
+
     ctx.clearRect(0, 0, width, height);
-    box(0, 0, -.48, 12, 8, .48, "#5975a6");
-    face(corners.map(([x, y]) => [x, y, 0]), "#1c2842", "#87a0c6");
+    stageBox(0, 0, -.48, 12, 8, .48, "#5975a6");
+    face(corners.map(([x, y]) => stagePoint([x, y, 0])), "#1c2842", "#87a0c6");
 
     // Clip the decorative wash to the stage surface.
     ctx.save();
-    path(corners.map(([x, y]) => [x, y, 0])); ctx.closePath(); ctx.clip();
+    path(corners.map(([x, y]) => stagePoint([x, y, 0]))); ctx.closePath(); ctx.clip();
     for (const [x, color] of [[-3.6, "#b485ff"], [3.6, "#5dd8ef"]]) {
-      const [px, py] = project([x, -3, 0]);
-      const glow = ctx.createRadialGradient(px, py, 0, px, py, scale * 4);
+      const [px, py] = project(stagePoint([x, -3, 0]));
+      const glow = ctx.createRadialGradient(px, py, 0, px, py, scale * stageWidth / 3);
       glow.addColorStop(0, color + "6b"); glow.addColorStop(1, color + "00");
       ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
     }
-    for (let x = -5; x < 6; x++) line([[x, -4, 0], [x, 4, 0]], "#b1cbff26");
-    for (let y = -3; y < 4; y++) line([[-6, y, 0], [6, y, 0]], "#b1cbff26");
+    for (let x = -5; x < 6; x++) stageLine([[x, -4, 0], [x, 4, 0]], "#b1cbff26");
+    for (let y = -3; y < 4; y++) stageLine([[-6, y, 0], [6, y, 0]], "#b1cbff26");
     ctx.restore();
 
-    for (const x of [-5.85, 5.85]) box(x, -3.85, 0, .14, .14, 2.55, "#7487b4");
-    box(0, -3.85, 2.45, 11.8, .19, .18, "#8da4c8");
+    for (const x of [-5.85, 5.85]) stageBox(x, -3.85, 0, .14, .14, 2.55, "#7487b4");
+    stageBox(0, -3.85, 2.45, 11.8, .19, .18, "#8da4c8");
     for (let section = 0; section < 19; section++) {
       const x = -5.7 + section * .6;
-      line([[x, -3.73, 2.45], [x + .3, -3.73, 2.63], [x + .6, -3.73, 2.45]], "#b1c1df94");
+      stageLine([[x, -3.73, 2.45], [x + .3, -3.73, 2.63], [x + .6, -3.73, 2.45]], "#b1c1df94");
     }
     for (const [x, color] of [[-4.6, "#c595ff"], [-2.6, "#c595ff"], [2.6, "#78ddff"], [4.6, "#78ddff"]]) {
-      const [lampX, lampY] = project([x, -3.62, 2.23]);
-      const [poolX, poolY] = project([x * .78, -.5, 0]);
+      const [lampX, lampY] = project(stagePoint([x, -3.62, 2.23]));
+      const [poolX, poolY] = project(stagePoint([x * .78, -.5, 0]));
       const beam = ctx.createLinearGradient(lampX, lampY, poolX, poolY);
       beam.addColorStop(0, color + "48");
       beam.addColorStop(1, color + "00");
-      path([[x, -3.62, 2.25], [x * .78 - .9, -.15, 0], [x * .78 + .9, -.85, 0]]);
+      path([[x, -3.62, 2.25], [x * .78 - .9, -.15, 0], [x * .78 + .9, -.85, 0]].map(stagePoint));
       ctx.closePath(); ctx.fillStyle = beam; ctx.fill();
-      box(x, -3.72, 2.25, .26, .24, .21, color);
+      stageBox(x, -3.72, 2.25, .26, .24, .21, color);
     }
-    line([[-6, 4, -.05], [6, 4, -.05]], "#a5e8ff", 2);
+    stageLine([[-6, 4, -.05], [6, 4, -.05]], "#a5e8ff", 2);
     for (let row = 0; row < 3; row++) {
       for (let seat = -5; seat <= 5; seat += .69) {
-        const [x, y] = project([seat, 4.8 + row * .45, -.48]);
+        const [x, y] = project(stagePoint([seat, 4.8 + row * .45, -.48]));
         ctx.beginPath(); ctx.ellipse(x, y, 2.5, 1.35, 0, 0, Math.PI * 2);
         ctx.fillStyle = "#a7b9e44d"; ctx.fill();
       }
     }
 
-    const placements = items.map(item => ({item, x: item.x * .12 - 6, y: item.y * .08 - 4}));
+    const placements = items.map(item => ({item, x: (item.x / 100 - .5) * stageWidth, y: (item.y / 100 - .5) * stageDepth}));
     placements.sort((a, b) => (a.x - b.x) * sin + (a.y - b.y) * cos);
     const labels = [];
     for (const {item, x, y} of placements) {
@@ -127,7 +135,7 @@
     }
   };
 
-  const create = ({objects, canOpen, report}) => {
+  const create = ({objects, dimensions, canOpen, report}) => {
     const q = id => document.getElementById(id);
     const panel = q("stagePerspective"), canvas = q("stageRender");
     const ctx = canvas?.getContext("2d");
@@ -146,7 +154,7 @@
       list.hidden = items.length === 0;
       list.replaceChildren(...items.map(item => {
         const row = document.createElement("li");
-        row.textContent = `${item.label} (${item.type}). X ${coordinate.format(item.x)}%, Y ${coordinate.format(item.y)}%, heading ${coordinate.format(item.rotation || 0)}°.`;
+        row.textContent = `${item.label} (${item.type}). X ${coordinate.format(item.x)}%, Y ${coordinate.format(item.y)}%, heading ${coordinate.format(item.rotation || 0)}°. ${coordinate.format(item.x * dimensions().width / 100)} m from left, ${coordinate.format(item.y * dimensions().depth / 100)} m from upstage.`;
         return row;
       }));
     };
@@ -157,7 +165,7 @@
       canvas.width = Math.round(width * density);
       canvas.height = Math.round(height * density);
       ctx.setTransform(density, 0, 0, density, 0, 0);
-      paintStage(ctx, width, height, objects(), Number(angle.value));
+      paintStage(ctx, width, height, objects(), Number(angle.value), dimensions());
     };
     let frame = 0;
     const scheduleDraw = () => {
