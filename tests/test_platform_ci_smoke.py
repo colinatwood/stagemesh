@@ -36,7 +36,7 @@ class PlatformCiSmokeTests(unittest.TestCase):
 
     def test_workflow_has_linux_windows_and_macos_jobs(self):
         text=(ROOT/".github/workflows/ci.yml").read_text(encoding="utf-8")
-        for token in ("ubuntu-latest","windows-latest","macos-14","platform-ci-smoke.py","release-check.py"):
+        for token in ("ubuntu-latest","windows-latest","macos-15","platform-ci-smoke.py","release-check.py"):
             self.assertIn(token,text)
         self.assertIn("contents: read",text)
 
