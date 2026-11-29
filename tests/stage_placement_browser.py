@@ -72,7 +72,11 @@ class StagePlacementBrowserTests(unittest.TestCase):
                     panel.get_by_label("Orientation (degrees)").fill("180")
                     panel.get_by_label("Orientation (degrees)").press("Tab")
                     # All replacement/export/server operations refuse an active preview.
+                    # This isolated fixture does not load the workspace toolbar.
+                    project = page.locator("#stageProjectPanel")
+                    project.evaluate("node => { node.hidden = false; }")
                     page.locator("#templateExport").click()
+                    project.evaluate("node => { node.hidden = true; }")
                     self.assertIn("save or cancel", page.locator("#templateHint").inner_text())
                     page.evaluate("() => { Storage.prototype.setItem = function() { throw Error('disk full'); }; }")
                     panel.get_by_role("button", name="Save placement").click()

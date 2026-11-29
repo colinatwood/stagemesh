@@ -12,7 +12,7 @@ const source=fs.readFileSync('frontend/stage-template.js','utf8');
 const helperStart=source.indexOf('  const validateTemplateDocument =');
 const helperEnd=source.indexOf('  const selected =',helperStart);
 const statusStart=source.indexOf('  const renderStatus =');
-const statusEnd=source.indexOf('  const render =',statusStart);
+const statusEnd=source.indexOf('  const defaultDimensions =',statusStart);
 const nameStart=source.indexOf('  q("#templateName").addEventListener');
 const nameEnd=source.indexOf('  q("#templateSaved").addEventListener',nameStart);
 const loadStart=source.indexOf('  const loadSaved =');
@@ -30,7 +30,7 @@ function setup({raw=null,serverId='server-old'}={}) {
   const context={objects:original,selectedId:'old',drag:null,placement:null,serverTemplateId:serverId,serverRevision:2,serverDirty:false,storageKey:'draft',
     q:selector=>{assert.ok(controls[selector],selector);return controls[selector];},
     localStorage:{getItem:()=>disk,setItem:(key,value)=>{assert.equal(key,'draft');if(failWrite)throw Error('disk full');disk=value;writes++;}},
-    render:()=>renders++,api:async()=>{reads++;return incoming;}};
+    renderDimensions:()=>{},render:()=>renders++,api:async()=>{reads++;return incoming;}};
   vm.runInNewContext(code,context);context.loadDraft();
   return {context,original,name,hint,status,rename:value=>{name.value=value;handler();},
     fail:value=>failWrite=value,incoming:value=>incoming=value,

@@ -30,6 +30,7 @@ const context={objects:original,selectedId:'lead',drag:null,placement:null,serve
   URL:{createObjectURL:()=> 'blob:export',revokeObjectURL:value=>revoke=value},
   document:{createElement:()=>({click:()=>clicks++})}};
 vm.runInNewContext(code,context);
+vm.runInNewContext('dimensions = {width:26,depth:16}',context);
 context.drag={id:'lead',pointerId:7,x:50,y:40};original[0].x=75;name.value='During drag';handler();
 assert.equal(writes,0);assert.equal(clicks,0);assert.match(hint.textContent,/finish or cancel the active object move/);
 original[0].x=50;context.drag=null;
@@ -42,7 +43,7 @@ assert.match(hint.textContent,/Template export download requested/);
 failWrite=false;name.value='Tour export';handler();assert.equal(writes,0);assert.equal(clicks,2);assert.equal(revoke,'blob:export');
 assert.equal(context.serverDirty,false);assert.equal(status.renders,undefined);assert.match(hint.textContent,/Template export download requested/);
 assert.equal(disk,undefined);const downloaded=JSON.parse(blobParts[0]);
-assert.deepEqual(downloaded,{version:1,name:'Tour export',objects:original});
+assert.deepEqual(downloaded,{version:1,name:'Tour export',objects:original,dimensions:{width:26,depth:16}});
 context.objects=[{...original[0],x:101}];handler();assert.equal(clicks,2);assert.equal(writes,0);
 assert.match(hint.textContent,/coordinates must be finite/);context.objects=original;
 context.document.createElement=()=>({click:()=>{throw Error('download refused');}});revoke=null;handler();

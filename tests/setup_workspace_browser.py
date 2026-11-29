@@ -80,6 +80,91 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         ids = page.locator('[id]').evaluate_all("nodes => nodes.map(node => node.id)")
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_project_workflow_stays_on_canvas_and_leaves_setup_unreviewed(self):
+        page = self.fixture()
+        saved = []
+        def templates(route):
+            if route.request.method == "POST":
+                saved.append({**route.request.post_data_json,
+                              "templateId": f"project-{len(saved) + 1}",
+                              "revision": 1, "state": "draft"})
+                route.fulfill(json=saved[-1])
+            else:
+                route.fulfill(json={"templates": saved})
+
+        page.route("**/api/v1/templates", templates)
+        page.get_by_role("button", name="Design a stage").press("Enter")
+        self.assert_one_workspace(page, "stage-editor")
+        self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.setup.review.v1')"))
+        page.get_by_role("button", name="Browse layouts").click()
+        page.locator(".templatePreset").first.get_by_role("button", name="Apply").click()
+        page.get_by_label("Project name").fill("Pub rehearsal")
+        project = page.get_by_role("button", name="Project", exact=True)
+        project.press("Enter")
+        self.assertEqual(project.get_attribute("aria-expanded"), "true")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "stageProjectTitle")
+        self.assertTrue(page.locator("#templateCanvas").is_visible())
+        self.assertTrue(page.locator("#templateSaved").is_visible())
+        self.assertTrue(page.get_by_role("button", name="Export", exact=True).is_visible())
+        self.assertTrue(page.get_by_role("button", name="Apply size").is_visible())
+
+        save = page.get_by_role("button", name="Save project")
+        save.click()
+        page.wait_for_function("document.querySelector('#templateStatus').textContent.includes('SERVER r1')")
+        self.assertEqual(saved[0]["name"], "Pub rehearsal")
+
+        command = page.get_by_role("button", name="New project")
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        command.click()
+        self.assertEqual(page.get_by_label("Project name").input_value(), "Pub rehearsal")
+        self.assertEqual(page.locator("#templateCanvas .templateObject").count(), 6)
+        page.once("dialog", lambda dialog: dialog.accept())
+        command.click()
+        self.assertEqual(page.get_by_label("Project name").input_value(), "Untitled stage template")
+        self.assertEqual(page.locator("#templateCanvas .templateObject").count(), 0)
+        self.assertEqual(page.evaluate("document.activeElement.id"), "templateName")
+        self.assert_one_workspace(page, "stage-editor")
+        page.get_by_label("Project name").fill("Festival")
+        save.click()
+        page.wait_for_function("document.querySelector('#templateStatus').textContent.includes('SERVER r1')")
+        self.assertEqual([item["name"] for item in saved], ["Pub rehearsal", "Festival"])
+        self.assertEqual(page.evaluate("setupWrites.length"), 0)
+        self.assertEqual(self.errors, [])
+
+    def test_pub_to_festival_resizes_the_existing_draft_and_perspective(self):
+        page = self.fixture()
+        page.get_by_role("link", name="Stage Editor").click()
+        tools = page.get_by_role("combobox", name="Stage tools")
+        page.get_by_role("button", name="Browse layouts").click()
+        page.locator(".templatePreset").filter(has_text="Duo rehearsal").get_by_role("button", name="Apply").click()
+        def draft():
+            return page.evaluate("JSON.parse(localStorage.getItem('stagemesh.stage-template.v1'))")
+        original = draft()["objects"]
+        self.assertEqual(len(original), 3)
+        tools.select_option("project")
+        venue = page.get_by_label("Venue size")
+        venue.select_option("pub")
+        page.get_by_role("button", name="Apply size").click()
+        self.assertEqual(draft()["dimensions"], {"width": 4, "depth": 3})
+        page.get_by_role("button", name="Perspective").click()
+        page.wait_for_function("document.querySelector('#stageRender').height > 150")
+        pub = page.locator("#stageRender").evaluate("node => node.toDataURL()")
+        venue.select_option("festival")
+        page.get_by_role("button", name="Apply size").click()
+        self.assertEqual(draft()["dimensions"], {"width": 26, "depth": 16})
+        self.assertEqual(draft()["objects"], original)
+        page.wait_for_function("pub => document.querySelector('#stageRender').toDataURL() !== pub", arg=pub)
+        self.assertEqual(page.locator("#stageDimensions").inner_text(), "26 × 16 m")
+        page.locator("#stageWidth").fill("121")
+        page.get_by_role("button", name="Apply size").click()
+        self.assertEqual(draft()["dimensions"]["width"], 26)
+        page.locator("#stageWidth").fill("32.25")
+        page.get_by_role("button", name="Apply size").click()
+        self.assertEqual(draft()["dimensions"], {"width": 32.25, "depth": 16})
+        self.assertEqual(draft()["objects"], original)
+        self.assertEqual(page.evaluate("setupWrites.length"), 0)
+        self.assertEqual(self.errors, [])
+
     def test_keyboard_places_and_saves_object_with_a_text_perspective(self):
         page = self.fixture(768, 1024)
         page.get_by_role("link", name="Stage Editor").click()
@@ -99,7 +184,7 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         page.get_by_role("button", name="Perspective").press("Enter")
         page.locator("#stageObjectDetails summary").press("Enter")
         self.assertEqual(page.locator("#stageObjectList li").inner_text(),
-                         "Keyboard vocal (performer). X 34%, Y 62%, heading 90°.")
+                         "Keyboard vocal (performer). X 34%, Y 62%, heading 90°. 4.08 m from left, 4.96 m from upstage.")
         self.assertEqual(self.errors, [])
 
     def test_local_typeface_and_motion_preferences(self):
@@ -268,7 +353,7 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
                 self.assertTrue(page.locator("#templateDelete").is_visible())
                 page.locator("#stageToolsMenu").select_option("layouts")
                 self.assertTrue(page.locator("#templatePresets").is_visible())
-                self.assertEqual(page.locator(".stageThumbnail").count(), 3)
+                self.assertEqual(page.locator(".stageThumbnail").count(), 4)
                 page.locator(".templatePreset").last.get_by_role("button", name="Apply").click()
                 self.assertEqual(page.locator("#templateCanvas .templateObject").count(), 12)
                 self.assertFalse(page.locator(".templateEmpty").is_visible())

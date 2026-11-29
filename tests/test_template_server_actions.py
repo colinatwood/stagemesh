@@ -19,7 +19,7 @@ class TemplateServerActionTests(unittest.TestCase):
         self.run_node(r'''
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('frontend/stage-template.js','utf8');
-const helperStart=source.indexOf('  let persistedName =');
+const helperStart=source.indexOf('  let dimensions;');
 const helperEnd=source.indexOf('  const load =',helperStart);
 const actionStart=source.indexOf('  const saveServer =');
 const actionEnd=source.indexOf('  const renderStatus =',actionStart);
@@ -52,7 +52,7 @@ vm.runInNewContext(code,context);
         self.run_node(r'''
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('frontend/stage-template.js','utf8');
-const helperStart=source.indexOf('  let persistedName =');
+const helperStart=source.indexOf('  let dimensions;');
 const helperEnd=source.indexOf('  const load =',helperStart);
 const start=source.indexOf('  const deleteServer =');
 const end=source.indexOf('  const renderStatus =',start);
@@ -82,7 +82,7 @@ vm.runInNewContext(code,context);
         self.run_node(r'''
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('frontend/stage-template.js','utf8');
-const helperStart=source.indexOf('  let persistedName =');
+const helperStart=source.indexOf('  let dimensions;');
 const helperEnd=source.indexOf('  const load =',helperStart);
 const loadStart=source.indexOf('  const loadSaved =');
 const loadEnd=source.indexOf('  const renderStatus =',loadStart);
@@ -95,7 +95,7 @@ const response=new Promise(resolve=>release=resolve);
 const context={objects:original,selectedId:'lead',drag:null,placement:null,serverTemplateId:'server-old',serverRevision:2,serverDirty:true,storageKey:'draft',
   q:selector=>selector==='#templateName'?name:selector==='#templateSaved'?saved:selector==='#templateDeleteServer'?deleteButton:hint,
   localStorage:{setItem:()=>writes++},
-  api:async()=>{apiCalls++;return response;},refreshSaved:async()=>[],render:()=>renders++};
+  api:async()=>{apiCalls++;return response;},refreshSaved:async()=>[],renderDimensions:()=>{},render:()=>renders++};
 vm.runInNewContext(code,context);
 (async()=>{
   const first=context.saveServer();await Promise.resolve();

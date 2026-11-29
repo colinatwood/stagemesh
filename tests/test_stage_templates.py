@@ -27,6 +27,21 @@ class StageTemplateStoreTests(unittest.TestCase):
     def document(name="Tour"):
         return {"name": name, "objects": [{"label": "Lead vocal", "x": 50, "y": 42}]}
 
+    def test_stage_dimensions_survive_reload_and_reject_invalid_updates(self):
+        created = self.store.create({**self.document(), "dimensions": {"width": 4, "depth": 3}})
+        template_id = created["templateId"]
+        for bad in (None, {"width": True, "depth": 3}, {"width": 121, "depth": 3},
+                    {"width": 4, "depth": float("nan")}, {"width": 4}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.store.update(template_id, 1, {**self.document(), "dimensions": bad})
+            self.assertEqual(self.store.get(template_id), created)
+        updated = self.store.update(template_id, 1, {
+            **self.document(), "dimensions": {"width": 26, "depth": 16},
+        })
+        recovered = StageTemplateStore(self.path).get(template_id)
+        self.assertEqual(recovered["dimensions"], {"width": 26, "depth": 16})
+        self.assertEqual(updated["objects"][0]["x"], created["objects"][0]["x"])
+
     def test_update_is_revision_checked_persistent_and_unpublishes(self):
         created = self.store.create(self.document())
         published = self.store.publish(created["templateId"])

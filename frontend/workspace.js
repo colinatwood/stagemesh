@@ -17,20 +17,23 @@
   const editorLabel = document.createElement("label"); editorLabel.className = "deviceMenuLabel"; editorLabel.textContent = "Stage tools";
   const editorMenu = document.createElement("select"); editorMenu.id = "stageToolsMenu"; editorMenu.setAttribute("aria-label", "Stage tools"); editorLabel.appendChild(editorMenu);
   q(".canvasToolbar").prepend(editorLabel);
-  const editorTools = new Map([["canvas", null], ["objects", q(".objectPalette")], ["selection", q(".templateInspector")], ["layouts", q(".templateDock")]]);
-  for (const [key, title] of [["canvas", "Canvas only"], ["objects", "Add objects"], ["selection", "Selection and saved templates"], ["layouts", "Layout library"]]) editorMenu.add(new Option(title, key));
+  const editorTools = new Map([["canvas", null], ["objects", q(".objectPalette")], ["selection", q(".templateInspector")], ["layouts", q(".templateDock")], ["project", q("#stageProjectPanel")]]);
+  for (const [key, title] of [["canvas", "Canvas only"], ["objects", "Add objects"], ["selection", "Selection"], ["layouts", "Layout library"], ["project", "Project"]]) editorMenu.add(new Option(title, key));
   editorGrid.appendChild(q(".templateDock"));
+  const projectToggle = q("#stageProjectToggle");
   const selectEditorTool = () => {
     for (const [key, node] of editorTools) if (node) node.hidden = key !== editorMenu.value;
     editor.dataset.stageTool = editorMenu.value;
+    projectToggle.setAttribute("aria-expanded", String(editorMenu.value === "project"));
   };
   editorMenu.addEventListener("change", selectEditorTool); editorMenu.value = "canvas"; selectEditorTool();
   editor.querySelectorAll("[data-open-stage-tool]").forEach(button => {
     button.addEventListener("click", () => {
-      editorMenu.value = button.dataset.openStageTool;
+      const tool = button.dataset.openStageTool;
+      editorMenu.value = button === projectToggle && editorMenu.value === tool ? "canvas" : tool;
       selectEditorTool();
       const panel = editorTools.get(editorMenu.value);
-      document.getElementById(panel.getAttribute("aria-labelledby")).focus();
+      if (panel) document.getElementById(panel.getAttribute("aria-labelledby")).focus();
     });
   });
   const studio = page("studio", "Studio");
@@ -136,6 +139,7 @@
   for (const link of document.querySelectorAll(".productNav a")) link.addEventListener("click", event => {
     event.preventDefault(); navigate(link.hash.slice(1));
   });
+  q("#setupDesign").addEventListener("click", () => navigate("stage-editor"));
   window.addEventListener("hashchange", () => {
     const key = location.hash.slice(1); if (pages.has(key)) navigate(key);
   });

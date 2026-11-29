@@ -27,18 +27,19 @@ const hint = {};
 let handler, disk, failWrite=false, renders=0;
 const context = {objects:original, selectedId:'old', drag:null,placement:null, serverTemplateId:'server-old', serverDirty:false, storageKey:'draft',
   q: selector => selector === '#templateName' ? name : selector === '#templateHint' ? hint : {addEventListener:(type,callback)=>{assert.equal(type,'change');handler=callback;}},
-  localStorage: {setItem:(key,value)=>{if(failWrite)throw Error('disk full');disk=value;}}, render:()=>renders++};
+  localStorage: {setItem:(key,value)=>{if(failWrite)throw Error('disk full');disk=value;}}, renderDimensions:()=>{},render:()=>renders++};
 vm.runInNewContext(code, context);
 async function importValue(value) {
   const target={files:[{text:async()=>typeof value==='string'?value:JSON.stringify(value)}],value:'selected.json'};
   await handler({target}); assert.equal(target.value,'');
 }
-const valid={version:1,name:'Imported tour',objects:[{id:'lead',type:'performer',label:'L'.repeat(80),x:0,y:100,rotation:90,metadata:{instrument:'bass'}},{id:'light',type:'light',label:'Wash',x:75,y:12}]};
+const valid={version:1,name:'Imported tour',dimensions:{width:26,depth:16},objects:[{id:'lead',type:'performer',label:'L'.repeat(80),x:0,y:100,rotation:90,metadata:{instrument:'bass'}},{id:'light',type:'light',label:'Wash',x:75,y:12}]};
 const invalid=[
   '{broken', {...valid,version:2}, {...valid,objects:[valid.objects[0],null]},
   {...valid,objects:[valid.objects[0],{...valid.objects[1],id:'lead'}]},
   {...valid,objects:[{...valid.objects[0],x:'0'}]}, {...valid,objects:[{...valid.objects[0],y:null}]},
   {...valid,objects:[{...valid.objects[0],x:101}]}, {...valid,objects:[{...valid.objects[0],label:'L'.repeat(129)}]},
+  {...valid,dimensions:{width:121,depth:16}}, {...valid,dimensions:null},
   {...valid,name:''}, {...valid,objects:Array(5001).fill(valid.objects[0])},
   ...[null,true,'90',-1,360].map(rotation=>({...valid,objects:[{...valid.objects[0],rotation}]}))
 ];
@@ -57,7 +58,7 @@ const invalid=[
   assert.deepEqual(JSON.parse(disk),valid);assert.equal(renders,1);
   await importValue({version:1,objects:[{label:'Defaults'}]});
   assert.equal(context.objects[0].x,50);assert.equal(context.objects[0].type,'marker');assert.ok(context.objects[0].id);
-  assert.equal(name.value,'Imported tour');
+  assert.equal(name.value,'Imported tour');assert.equal(JSON.parse(disk).dimensions,undefined);
   console.log('template import preservation passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 '''], cwd=ROOT, text=True, capture_output=True)
@@ -77,7 +78,7 @@ const incoming={version:1,name:'Imported',objects:[{id:'new',type:'performer',la
 const name={value:'Original'},hint={};let handler,release,writes=0,renders=0;
 const context={objects:original,selectedId:'old',drag:null,placement:null,serverTemplateId:null,serverDirty:false,storageKey:'draft',
   q:selector=>selector==='#templateName'?name:selector==='#templateHint'?hint:{addEventListener:(type,callback)=>handler=callback},
-  localStorage:{setItem:()=>writes++},render:()=>renders++};
+  localStorage:{setItem:()=>writes++},renderDimensions:()=>{},render:()=>renders++};
 vm.runInNewContext(code,context);
 const firstTarget={files:[{text:()=>new Promise(resolve=>release=resolve)}],value:'first.json'};
 const blockedTarget=()=>({files:[{text:async()=>JSON.stringify(incoming)}],value:'blocked.json'});

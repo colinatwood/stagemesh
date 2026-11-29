@@ -42,10 +42,14 @@ class UiAccessibilityContractTests(unittest.TestCase):
         self.assertEqual(main.get("tabindex"), "-1")
         self.assertEqual(skip.get("href"), "#main-content")
 
-    def test_all_buttons_declare_non_submitting_type(self):
+    def test_all_buttons_declare_a_type_and_submit_only_to_the_stage_size_form(self):
         buttons = [attrs for tag, attrs in self.inventory.elements if tag == "button"]
         self.assertGreater(len(buttons), 25)
-        self.assertEqual([attrs.get("id", "<dynamic>") for attrs in buttons if attrs.get("type") != "button"], [])
+        self.assertEqual(
+            [(attrs.get("id"), attrs.get("type"), attrs.get("form"))
+             for attrs in buttons if attrs.get("type") != "button"],
+            [("stageSizeApply", "submit", "stageSizeForm")],
+        )
 
     def test_operator_feedback_is_a_polite_live_region(self):
         by_id = {attrs.get("id"): attrs for _, attrs in self.inventory.elements if attrs.get("id")}

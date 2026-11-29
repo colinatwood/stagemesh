@@ -10,6 +10,18 @@ from time import time
 from uuid import uuid4
 
 
+def _validate_dimensions(value):
+    if not isinstance(value, dict):
+        raise ValueError("stage dimensions must be an object")
+    dimensions = {}
+    for axis, maximum in (("width", 120), ("depth", 80)):
+        distance = value.get(axis)
+        if type(distance) not in (int, float) or not 2 <= distance <= maximum:
+            raise ValueError(f"stage {axis} must be in 2..{maximum} metres")
+        dimensions[axis] = distance
+    return dimensions
+
+
 class StageTemplateConflict(RuntimeError):
     """A template changed since the caller last read it."""
 
@@ -80,6 +92,11 @@ class StageTemplateStore:
                 raise StageTemplateStoreCorrupt(
                     "stage template store is unreadable or malformed"
                 )
+            if "dimensions" in document:
+                try:
+                    _validate_dimensions(document["dimensions"])
+                except ValueError as exc:
+                    raise StageTemplateStoreCorrupt("invalid saved stage dimensions") from exc
             object_ids = set()
             for item in objects:
                 x = item.get("x") if isinstance(item, dict) else None
@@ -174,7 +191,10 @@ class StageTemplateStore:
                     raise ValueError("object orientation must be a finite number in 0..<360")
                 record["rotation"] = float(rotation)
             normalized.append(record)
-        return {"version": 1, "name": name, "objects": normalized}
+        result = {"version": 1, "name": name, "objects": normalized}
+        if "dimensions" in document:
+            result["dimensions"] = _validate_dimensions(document["dimensions"])
+        return result
 
     def list(self):
         with self._lock: return [{"templateId": key, **deepcopy(value)} for key, value in self._templates.items()]

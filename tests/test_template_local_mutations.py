@@ -86,7 +86,7 @@ const name={value:'Original'},hint={},deleteServer={disabled:true};let failWrite
 const context={objects:original,selectedId:'old',drag:null,placement:null,serverTemplateId:'server-old',serverRevision:2,serverDirty:false,storageKey:'draft',
   q:selector=>selector==='#templateName'?name:selector==='#templateHint'?hint:deleteServer,
   localStorage:{setItem:(key,value)=>{assert.equal(key,'draft');if(failWrite)throw Error('disk full');disk=JSON.parse(value);}},
-  api:async()=>incoming,render:()=>renders++};
+  api:async()=>incoming,renderDimensions:()=>{},render:()=>renders++};
 vm.runInNewContext(code,context);
 (async()=>{
   await assert.rejects(context.loadSaved('server-new'),/disk full/);
