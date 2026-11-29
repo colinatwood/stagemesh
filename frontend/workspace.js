@@ -25,6 +25,14 @@
     editor.dataset.stageTool = editorMenu.value;
   };
   editorMenu.addEventListener("change", selectEditorTool); editorMenu.value = "canvas"; selectEditorTool();
+  editor.querySelectorAll("[data-open-stage-tool]").forEach(button => {
+    button.addEventListener("click", () => {
+      editorMenu.value = button.dataset.openStageTool;
+      selectEditorTool();
+      const panel = editorTools.get(editorMenu.value);
+      document.getElementById(panel.getAttribute("aria-labelledby")).focus();
+    });
+  });
   const studio = page("studio", "Studio");
   const studioLabel = document.createElement("label"); studioLabel.className = "deviceMenuLabel"; studioLabel.textContent = "Studio tools";
   const studioMenu = document.createElement("select"); studioMenu.setAttribute("aria-label", "Studio tools"); studioLabel.appendChild(studioMenu); studio.appendChild(studioLabel);

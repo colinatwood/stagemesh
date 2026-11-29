@@ -10,14 +10,14 @@
   <a class="skipLink" href="#main-content">Skip to stage controls</a>
   <main id="main-content" class="shell" tabindex="-1">
     <header class="appBar">
-      <a class="brand" href="#main-content" aria-label="StageMesh home"><span class="brandMark" aria-hidden="true">▲</span><span><strong>StageMesh</strong><small>Live Stage Production Platform</small></span></a>
+      <a class="brand" href="#main-content" aria-label="StageMesh home"><span class="brandMark" aria-hidden="true"></span><span><strong>StageMesh</strong><small>Live Stage Production Platform</small></span></a>
       <nav class="productNav" aria-label="Primary navigation">
-        <a href="#setup">⚙ <span>Setup</span></a>
-        <a href="#stage-editor">▦ <span>Stage Editor</span></a>
-        <a href="#show-control">⌗ <span>Show Control</span></a>
-        <a href="#studio">♫ <span>Studio</span></a>
-        <a href="#operations">◉ <span>Devices</span></a>
-        <a href="#activity-panel">▤ <span>Reports</span></a>
+        <a href="#setup"><span aria-hidden="true">⚙</span> <span>Setup</span></a>
+        <a href="#stage-editor"><span aria-hidden="true">▦</span> <span>Stage Editor</span></a>
+        <a href="#show-control"><span aria-hidden="true">⌗</span> <span>Show Control</span></a>
+        <a href="#studio"><span aria-hidden="true">♫</span> <span>Studio</span></a>
+        <a href="#operations"><span aria-hidden="true">◉</span> <span>Devices</span></a>
+        <a href="#activity-panel"><span aria-hidden="true">▤</span> <span>Reports</span></a>
       </nav>
     </header>
 
@@ -67,15 +67,15 @@
 
       <div class="canvasToolbar">
         <div class="stageViewSwitch" role="group" aria-label="Stage view" hidden>
-          <button id="stagePlanButton" type="button" aria-controls="stagePlan" aria-pressed="true">Plan</button>
-          <button id="stagePerspectiveButton" type="button" aria-controls="stagePerspective" aria-pressed="false">Perspective</button>
+          <button id="stagePlanButton" type="button" aria-controls="stagePlan" aria-pressed="true"><span class="stageViewIcon planIcon" aria-hidden="true"></span>Plan</button>
+          <button id="stagePerspectiveButton" type="button" aria-controls="stagePerspective" aria-pressed="false"><span class="stageViewIcon perspectiveIcon" aria-hidden="true"></span>Perspective</button>
         </div>
         <button id="templateGridToggle" type="button" aria-controls="templateCanvas" aria-pressed="true">Grid</button>
       </div>
 
       <div class="editorGrid">
-        <aside class="objectPalette" aria-labelledby="objectPaletteTitle">
-          <h2 id="objectPaletteTitle">Stage objects</h2>
+        <aside id="stageObjectPalette" class="objectPalette" aria-labelledby="objectPaletteTitle">
+          <h2 id="objectPaletteTitle" tabindex="-1">Stage objects</h2>
           <label class="searchField"><span class="visuallyHidden">Filter objects</span><input id="templateObjectSearch" type="search" placeholder="Search objects…"></label>
           <div class="paletteList" role="group" aria-label="Object type">
             <button class="paletteItem active" type="button" data-template-kind="performer" aria-pressed="true"><i class="stageGlyph stageGlyph-performer" aria-hidden="true"></i><span><strong>Performer</strong><small>Vocalist, musician, presenter</small></span></button>
@@ -96,9 +96,18 @@
         <div class="canvasWorkspace">
           <div id="stagePlan" class="stagePlot">
             <div class="stagePlotRear"><span>Upstage</span></div>
-            <div id="templateCanvas" class="templateCanvas" tabindex="0" aria-label="Editable stage template canvas" aria-describedby="templateHint">
-              <div class="stageGridLines" aria-hidden="true"></div>
-              <span class="templateEmpty">Choose an object or apply a layout to begin.</span>
+            <div class="stageDeck">
+              <div id="templateCanvas" class="templateCanvas" role="group" tabindex="0" aria-label="Editable stage template canvas" aria-describedby="templateHint">
+                <div class="stageGridLines" aria-hidden="true"></div>
+              </div>
+              <section class="templateEmpty" aria-labelledby="templateEmptyTitle">
+                <h2 id="templateEmptyTitle">Build your stage</h2>
+                <p>Place your first object or start from a venue layout.</p>
+                <div class="templateEmptyActions">
+                  <button type="button" class="primary" data-open-stage-tool="objects" aria-controls="stageObjectPalette">Add objects</button>
+                  <button type="button" data-open-stage-tool="layouts" aria-controls="stageLayoutLibrary">Browse layouts</button>
+                </div>
+              </section>
             </div>
             <div class="stagePlotFront"><span>Downstage</span></div>
             <div class="stageAudience"><span>Audience</span></div>
@@ -107,9 +116,19 @@
             <canvas id="stageRender" role="img" aria-label="Perspective view of the stage" aria-describedby="stagePerspectiveSummary"></canvas>
             <div class="stageCamera">
               <span id="stagePerspectiveSummary">Preview the layout from the audience.</span>
-              <label>Camera angle <input id="stageCameraAngle" type="range" min="-42" max="42" step="1" value="-18"></label>
+              <div class="stageCameraAngle">
+                <label for="stageCameraAngle">Camera angle</label>
+                <span id="stageCameraReadout" aria-hidden="true">−18°</span>
+                <input id="stageCameraAngle" type="range" min="-42" max="42" step="1" value="-18" aria-valuetext="18 degrees left">
+              </div>
               <button id="stageCameraReset" type="button">Reset camera</button>
             </div>
+            <details id="stageObjectDetails" class="stageObjectDetails">
+              <summary>Objects in this view</summary>
+              <p>X is measured from the left edge of the plan. Y is measured from the upstage edge. A heading of 0° points upstage.</p>
+              <p id="stageObjectDetailsEmpty">No objects on stage.</p>
+              <ul id="stageObjectList" hidden></ul>
+            </details>
           </section>
           <p id="templateHint" class="canvasHint" role="status">Right-click an object type or layout for options. Click a placed object to edit; click the stage to save. Escape cancels.</p>
         </div>
@@ -125,8 +144,8 @@
         </aside>
       </div>
 
-      <div class="templateDock" aria-labelledby="templateLibraryTitle">
-        <div class="dockHead"><div><span class="eyebrow">Venue starters</span><h2 id="templateLibraryTitle">Layout library</h2></div><span>Drag a layout onto the stage or apply it</span></div>
+      <div id="stageLayoutLibrary" class="templateDock" role="region" aria-labelledby="templateLibraryTitle">
+        <div class="dockHead"><h2 id="templateLibraryTitle" tabindex="-1">Layout library</h2><p>Drag onto the stage or choose Apply.</p></div>
         <div id="templatePresets" class="templatePresets"></div>
       </div>
     </section>
@@ -139,7 +158,7 @@
 
       <section class="panel stagePanel">
         <div class="sectionHead"><div><span class="eyebrow">Shared show state</span><h2>Performer map</h2></div><span class="tag">LIVE STATE</span></div>
-        <div class="stage" aria-label="Schematic stage"><div class="stageGrid"></div><button class="playerNode" style="left:50%;top:27%" data-player="alex" type="button">Drums<small>Alex</small></button><button class="playerNode" style="left:27%;top:56%" data-player="sam" type="button">Bass<small>Sam</small></button><button class="playerNode" style="left:72%;top:53%" data-player="maya" type="button">Keys<small>Maya</small></button><button class="playerNode" style="left:50%;top:72%" data-player="jordan" type="button">Lead Vocal<small>Jordan</small></button></div>
+        <div class="stage" role="group" aria-label="Schematic stage"><div class="stageGrid"></div><button class="playerNode" style="left:50%;top:27%" data-player="alex" type="button">Drums<small>Alex</small></button><button class="playerNode" style="left:27%;top:56%" data-player="sam" type="button">Bass<small>Sam</small></button><button class="playerNode" style="left:72%;top:53%" data-player="maya" type="button">Keys<small>Maya</small></button><button class="playerNode" style="left:50%;top:72%" data-player="jordan" type="button">Lead Vocal<small>Jordan</small></button></div>
       </section>
 
       <aside class="panel controls">
@@ -157,7 +176,7 @@
         <label class="rangeLine"><span>Available capacity <strong id="capacityValue">78%</strong></span><input id="capacity" type="range" min="0" max="100" value="78"></label>
         <label>Protection mode <select id="systemMode"><option value="full">Full</option><option value="reduced">Reduced</option><option value="safe">Safe Show</option><option value="audio">Audio Only</option></select></label>
         <div id="protectionSummary" class="status"></div><p id="runtimePlan" class="hint">Loading adapter plan…</p>
-        <div class="subPanel" aria-label="Audio input connection">
+        <div class="subPanel" role="group" aria-label="Audio input connection">
           <strong>Input connection</strong>
           <p id="audioReconnectStatus" class="hint" role="status" aria-live="polite">Checking selected input…</p>
           <button id="recoverAudioInput" type="button" disabled>Connect input</button>
@@ -171,9 +190,9 @@
           <div class="pair"><label>Start seconds<input id="dawClipStart" type="number" min="0" step="0.001" value="0"></label><label>Duration seconds<input id="dawClipDuration" type="number" min="0.001" step="0.001" value="4"></label></div>
           <button id="dawAddClip" type="button">Add non-destructive clip</button>
           <label class="rangeLine"><span>Timeline window <strong id="dawZoomValue">60 seconds</strong></span><input id="dawZoom" type="range" min="5" max="300" step="5" value="60"></label><label>Clip snap<select id="dawSnap"><option value="off">Off</option><option value="sixteenth">1/16 note</option><option value="beat" selected>Beat</option><option value="bar">Bar</option></select></label>
-          <div class="pair"><label>Marker name<input id="dawMarkerName" type="text" maxlength="128" placeholder="Chorus"></label><label>Marker seconds<input id="dawMarkerSeconds" type="number" min="0" step="0.001" value="0"></label></div><div class="pair"><label>Marker kind<select id="dawMarkerKind"><option value="section">Section</option><option value="cue">Cue</option><option value="note">Note</option></select></label><button id="dawMarkerAdd" type="button">Add marker</button></div><div id="dawMarkers" class="dawMarkers" aria-label="Timeline markers"></div>
+          <div class="pair"><label>Marker name<input id="dawMarkerName" type="text" maxlength="128" placeholder="Chorus"></label><label>Marker seconds<input id="dawMarkerSeconds" type="number" min="0" step="0.001" value="0"></label></div><div class="pair"><label>Marker kind<select id="dawMarkerKind"><option value="section">Section</option><option value="cue">Cue</option><option value="note">Note</option></select></label><button id="dawMarkerAdd" type="button">Add marker</button></div><div id="dawMarkers" class="dawMarkers" role="group" aria-label="Timeline markers"></div>
           <div id="dawTracks" class="dawTimeline" aria-live="polite"></div>
-          <div class="subPanel"><strong>Volume automation</strong><div class="pair"><label>Track<select id="dawAutomationTrack"></select></label><label>Point ID<input id="dawAutomationPoint" type="text" readonly placeholder="New point"></label></div><div class="pair"><label>Seconds<input id="dawAutomationSeconds" type="number" min="0" step="0.001" value="0"></label><label>Gain<input id="dawAutomationValue" type="number" min="0" max="2" step="0.01" value="1"></label></div><div class="pair"><button id="dawAutomationSave" type="button">Add or update point</button><button id="dawAutomationDelete" type="button" disabled>Delete selected point</button></div><div id="dawAutomationLane" class="dawAutomationLane" aria-label="Volume automation lane"></div><p id="dawAutomationStatus" class="hint" role="status" aria-live="polite">Linear gain automation; 1.0 is unity.</p></div>
+          <div class="subPanel"><strong>Volume automation</strong><div class="pair"><label>Track<select id="dawAutomationTrack"></select></label><label>Point ID<input id="dawAutomationPoint" type="text" readonly placeholder="New point"></label></div><div class="pair"><label>Seconds<input id="dawAutomationSeconds" type="number" min="0" step="0.001" value="0"></label><label>Gain<input id="dawAutomationValue" type="number" min="0" max="2" step="0.01" value="1"></label></div><div class="pair"><button id="dawAutomationSave" type="button">Add or update point</button><button id="dawAutomationDelete" type="button" disabled>Delete selected point</button></div><div id="dawAutomationLane" class="dawAutomationLane" role="group" aria-label="Volume automation lane"></div><p id="dawAutomationStatus" class="hint" role="status" aria-live="polite">Linear gain automation; 1.0 is unity.</p></div>
           <button id="dawAutomationNew" type="button">New automation point</button>
           <div class="pair"><label>Selected clip<input id="dawSelectedClip" type="text" readonly placeholder="Click a clip"></label><label>Edit seconds<input id="dawEditSeconds" type="number" min="0.001" step="0.001" value="0.1"></label></div>
           <div id="dawWaveform" class="dawWaveform" aria-live="polite"><span>Select a WAV clip to inspect its peaks.</span></div>

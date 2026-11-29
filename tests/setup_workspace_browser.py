@@ -80,6 +80,48 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         ids = page.locator('[id]').evaluate_all("nodes => nodes.map(node => node.id)")
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_keyboard_places_and_saves_object_with_a_text_perspective(self):
+        page = self.fixture(768, 1024)
+        page.get_by_role("link", name="Stage Editor").click()
+        page.get_by_role("button", name="Add objects").press("Enter")
+        page.locator("#templateObjectLabel").fill("Keyboard vocal")
+        page.locator("#templateAdd").press("Enter")
+        modal = page.get_by_role("dialog", name="Stage object options")
+        modal.get_by_label("X position (%)").fill("34")
+        modal.get_by_label("Y position (%)").fill("62")
+        modal.get_by_label("Orientation (degrees)").fill("90")
+        modal.get_by_role("button", name="Place on stage").press("Enter")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "templateCanvas")
+        page.keyboard.press("Enter")
+        self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"))
+        page.keyboard.press("Enter")
+        self.assertFalse(modal.is_visible())
+        page.get_by_role("button", name="Perspective").press("Enter")
+        page.locator("#stageObjectDetails summary").press("Enter")
+        self.assertEqual(page.locator("#stageObjectList li").inner_text(),
+                         "Keyboard vocal (performer). X 34%, Y 62%, heading 90°.")
+        self.assertEqual(self.errors, [])
+
+    def test_local_typeface_and_motion_preferences(self):
+        page = self.fixture()
+        page.get_by_role("link", name="Stage Editor").click()
+        self.assertTrue(page.evaluate("""async () => {
+            const faces = await document.fonts.load('720 24px Geist');
+            return faces.some(face => face.status === 'loaded');
+        }"""))
+
+        heading = page.locator(".workspaceBar")
+        def animation():
+            return heading.evaluate("node => getComputedStyle(node).animationName")
+        self.assertEqual(animation(), "workspace-light")
+
+        page.emulate_media(reduced_motion="reduce")
+        self.assertEqual(animation(), "none")
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("document.documentElement.dataset.reducedMotion = 'true'")
+        self.assertEqual(animation(), "none")
+        self.assertEqual(self.errors, [])
+
     def test_menus_and_setup_fit_reference_screens(self):
         for width, height in ((1440, 900), (1024, 768), (768, 1024), (390, 844)):
             with self.subTest(width=width):
@@ -172,9 +214,12 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         original = render.evaluate("node => node.toDataURL()")
         angle = page.get_by_role("slider", name="Camera angle")
         angle.press("End")
+        self.assertEqual(angle.get_attribute("aria-valuetext"), "42 degrees right")
+        self.assertEqual(page.locator("#stageCameraReadout").inner_text(), "+42°")
         page.wait_for_function("data => document.querySelector('#stageRender').toDataURL() !== data", arg=original)
         page.get_by_role("button", name="Reset camera").click()
         self.assertEqual(angle.input_value(), "-18")
+        self.assertEqual(angle.get_attribute("aria-valuetext"), "18 degrees left")
         self.assertEqual(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"), saved)
         self.assertEqual(page.evaluate("setupWrites.length"), 0)
 
@@ -186,6 +231,26 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         self.assertEqual(preview.get_attribute("aria-pressed"), "false")
         page.keyboard.press("Escape")
         self.assertEqual(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"), saved)
+        self.assertEqual(self.errors, [])
+
+    def test_empty_stage_shortcuts_open_tools_and_wait_for_an_explicit_edit(self):
+        page = self.fixture(320, 844)
+        page.get_by_role("link", name="Stage Editor").click()
+        empty = page.get_by_role("region", name="Build your stage")
+        empty.get_by_role("button", name="Add objects").press("Enter")
+        self.assertEqual(page.locator("#stageToolsMenu").input_value(), "objects")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "objectPaletteTitle")
+        self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"))
+
+        empty.get_by_role("button", name="Browse layouts").press("Enter")
+        self.assertEqual(page.locator("#stageToolsMenu").input_value(), "layouts")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "templateLibraryTitle")
+        self.assertFalse(page.locator(".objectPalette").is_visible())
+        self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"))
+        page.locator(".templatePreset").first.get_by_role("button", name="Apply").click()
+        self.assertFalse(empty.is_visible())
+        self.assertEqual(page.locator("#templateCanvas .templateObject").count(), 6)
+        self.assertEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
         self.assertEqual(self.errors, [])
 
     def test_compact_tools_preserve_controls_and_only_reveal_requested_options(self):

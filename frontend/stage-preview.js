@@ -135,6 +135,21 @@
     const plan = q("stagePlan"), planButton = q("stagePlanButton"), perspectiveButton = q("stagePerspectiveButton");
     const grid = q("templateGridToggle"), angle = q("stageCameraAngle"), reset = q("stageCameraReset");
     const summary = q("stagePerspectiveSummary");
+    const details = q("stageObjectDetails");
+    const list = q("stageObjectList");
+    const empty = q("stageObjectDetailsEmpty");
+    const coordinate = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+    const updateObjectList = () => {
+      if (!details.open || panel.hidden) return;
+      const items = objects();
+      empty.hidden = items.length > 0;
+      list.hidden = items.length === 0;
+      list.replaceChildren(...items.map(item => {
+        const row = document.createElement("li");
+        row.textContent = `${item.label} (${item.type}). X ${coordinate.format(item.x)}%, Y ${coordinate.format(item.y)}%, heading ${coordinate.format(item.rotation || 0)}°.`;
+        return row;
+      }));
+    };
     const draw = () => {
       const {width, height} = canvas.getBoundingClientRect();
       if (panel.hidden || !width || !height) return;
@@ -161,15 +176,25 @@
       if (!canOpen()) { setView(false); return; }
       const count = objects().length;
       summary.textContent = `${count} stage ${count === 1 ? "object" : "objects"}. Edit in Plan view.`;
+      updateObjectList();
       scheduleDraw();
     };
+    details.addEventListener("toggle", updateObjectList);
     planButton.addEventListener("click", () => setView(false));
     perspectiveButton.addEventListener("click", () => {
       if (canOpen()) setView(true);
       else report("Save or cancel the current placement before opening Perspective.");
     });
-    angle.addEventListener("input", scheduleDraw);
-    reset.addEventListener("click", () => { angle.value = angle.defaultValue; scheduleDraw(); });
+    const readout = q("stageCameraReadout");
+    const updateAngle = () => {
+      const degrees = Number(angle.value);
+      const direction = degrees < 0 ? "left" : "right";
+      readout.textContent = `${degrees < 0 ? "−" : degrees > 0 ? "+" : ""}${Math.abs(degrees)}°`;
+      angle.setAttribute("aria-valuetext", degrees ? `${Math.abs(degrees)} degrees ${direction}` : "Centered");
+      scheduleDraw();
+    };
+    angle.addEventListener("input", updateAngle);
+    reset.addEventListener("click", () => { angle.value = angle.defaultValue; updateAngle(); });
     new ResizeObserver(scheduleDraw).observe(canvas);
     planButton.parentElement.hidden = false;
     return {refresh};

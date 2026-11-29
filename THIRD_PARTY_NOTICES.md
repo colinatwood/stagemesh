@@ -8,6 +8,11 @@ inventory in each desktop artifact bundle. That inventory can include build-only
 optional, and target-specific packages and is not proof of payload inclusion or
 license compliance.
 
+The frontend bundles the Geist variable Latin font from
+`@fontsource-variable/geist` 5.2.8. Geist is licensed under the SIL Open Font
+License 1.1. The bundled font and its copyright and license notice are in
+`frontend/fonts/`.
+
 The native engine dynamically loads the host ALSA library (`libasound.so.2`) on
 Linux. ALSA is an operating-system dependency and is distributed under its own
 terms by the host distribution. Python, Node.js, Rust, the C/C++ runtime, WebView,
