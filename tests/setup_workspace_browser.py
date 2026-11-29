@@ -80,6 +80,26 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         ids = page.locator('[id]').evaluate_all("nodes => nodes.map(node => node.id)")
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_local_typeface_and_motion_preferences(self):
+        page = self.fixture()
+        page.get_by_role("link", name="Stage Editor").click()
+        self.assertTrue(page.evaluate("""async () => {
+            const faces = await document.fonts.load('720 24px Geist');
+            return faces.some(face => face.status === 'loaded');
+        }"""))
+
+        heading = page.locator(".workspaceBar")
+        def animation():
+            return heading.evaluate("node => getComputedStyle(node).animationName")
+        self.assertEqual(animation(), "workspace-light")
+
+        page.emulate_media(reduced_motion="reduce")
+        self.assertEqual(animation(), "none")
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("document.documentElement.dataset.reducedMotion = 'true'")
+        self.assertEqual(animation(), "none")
+        self.assertEqual(self.errors, [])
+
     def test_menus_and_setup_fit_reference_screens(self):
         for width, height in ((1440, 900), (1024, 768), (768, 1024), (390, 844)):
             with self.subTest(width=width):
