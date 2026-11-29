@@ -191,6 +191,26 @@ class SetupWorkspaceBrowserTests(unittest.TestCase):
         self.assertEqual(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"), saved)
         self.assertEqual(self.errors, [])
 
+    def test_empty_stage_shortcuts_open_tools_and_wait_for_an_explicit_edit(self):
+        page = self.fixture(390, 844)
+        page.get_by_role("link", name="Stage Editor").click()
+        empty = page.get_by_role("region", name="Build your stage")
+        empty.get_by_role("button", name="Add objects").press("Enter")
+        self.assertEqual(page.locator("#stageToolsMenu").input_value(), "objects")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "objectPaletteTitle")
+        self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"))
+
+        empty.get_by_role("button", name="Browse layouts").press("Enter")
+        self.assertEqual(page.locator("#stageToolsMenu").input_value(), "layouts")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "templateLibraryTitle")
+        self.assertFalse(page.locator(".objectPalette").is_visible())
+        self.assertIsNone(page.evaluate("localStorage.getItem('stagemesh.stage-template.v1')"))
+        page.locator(".templatePreset").first.get_by_role("button", name="Apply").click()
+        self.assertFalse(empty.is_visible())
+        self.assertEqual(page.locator("#templateCanvas .templateObject").count(), 6)
+        self.assertEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+        self.assertEqual(self.errors, [])
+
     def test_compact_tools_preserve_controls_and_only_reveal_requested_options(self):
         for width, height in ((1440, 900), (1024, 768), (768, 1024), (390, 844)):
             with self.subTest(width=width):

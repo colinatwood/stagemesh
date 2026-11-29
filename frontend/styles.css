@@ -219,21 +219,33 @@ input,select{min-height:36px;border-radius:5px;background:#0b1722;border-color:#
   width: min(72%, 560px);
   background: radial-gradient(ellipse at center, #6792bc44 2px, transparent 3px) 0 0 / 16px 11px;
 }
+.stageDeck { position: relative; }
 .templateEmpty {
   position: absolute;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
-  width: max-content;
-  max-width: calc(100% - 28px);
-  padding: 10px 14px;
-  border: 1px solid #5b708e;
-  border-radius: 9px;
-  background: #111c2cf2;
-  color: #d7e4f6;
-  font-size: 13px;
+  width: min(400px, calc(100% - 28px));
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #647293;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #262841, #131a2c);
+  box-shadow: 0 16px 40px #080c18a6;
+  color: #f1f3ff;
   text-align: center;
   pointer-events: none;
 }
+.templateEmpty h2 { margin: 0; font-size: clamp(19px, 3vw, 24px); letter-spacing: -.025em; }
+.templateEmpty p { margin: 7px 0 16px; color: #c5cde2; line-height: 1.5; }
+.templateEmptyActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.templateEmptyActions button { min-height: 44px; pointer-events: auto; }
+.templateEmptyActions .primary {
+  border-color: #d6ffb6;
+  background: #c9f39e;
+  color: #152415;
+  box-shadow: none;
+  font-weight: 750;
+}
+.templateEmptyActions .primary:hover { background: #e1fac9; }
 .templateObject {
   position: absolute;
   z-index: 1;

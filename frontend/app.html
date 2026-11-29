@@ -74,8 +74,8 @@
       </div>
 
       <div class="editorGrid">
-        <aside class="objectPalette" aria-labelledby="objectPaletteTitle">
-          <h2 id="objectPaletteTitle">Stage objects</h2>
+        <aside id="stageObjectPalette" class="objectPalette" aria-labelledby="objectPaletteTitle">
+          <h2 id="objectPaletteTitle" tabindex="-1">Stage objects</h2>
           <label class="searchField"><span class="visuallyHidden">Filter objects</span><input id="templateObjectSearch" type="search" placeholder="Search objects…"></label>
           <div class="paletteList" role="group" aria-label="Object type">
             <button class="paletteItem active" type="button" data-template-kind="performer" aria-pressed="true"><i class="stageGlyph stageGlyph-performer" aria-hidden="true"></i><span><strong>Performer</strong><small>Vocalist, musician, presenter</small></span></button>
@@ -96,9 +96,18 @@
         <div class="canvasWorkspace">
           <div id="stagePlan" class="stagePlot">
             <div class="stagePlotRear"><span>Upstage</span></div>
-            <div id="templateCanvas" class="templateCanvas" tabindex="0" aria-label="Editable stage template canvas" aria-describedby="templateHint">
-              <div class="stageGridLines" aria-hidden="true"></div>
-              <span class="templateEmpty">Choose an object or apply a layout to begin.</span>
+            <div class="stageDeck">
+              <div id="templateCanvas" class="templateCanvas" tabindex="0" aria-label="Editable stage template canvas" aria-describedby="templateHint">
+                <div class="stageGridLines" aria-hidden="true"></div>
+              </div>
+              <section class="templateEmpty" aria-labelledby="templateEmptyTitle">
+                <h2 id="templateEmptyTitle">Build your stage</h2>
+                <p>Place your first object or start from a venue layout.</p>
+                <div class="templateEmptyActions">
+                  <button type="button" class="primary" data-open-stage-tool="objects" aria-controls="stageObjectPalette">Add objects</button>
+                  <button type="button" data-open-stage-tool="layouts" aria-controls="stageLayoutLibrary">Browse layouts</button>
+                </div>
+              </section>
             </div>
             <div class="stagePlotFront"><span>Downstage</span></div>
             <div class="stageAudience"><span>Audience</span></div>
@@ -129,8 +138,8 @@
         </aside>
       </div>
 
-      <div class="templateDock" aria-labelledby="templateLibraryTitle">
-        <div class="dockHead"><h2 id="templateLibraryTitle">Layout library</h2><p>Drag onto the stage or choose Apply.</p></div>
+      <div id="stageLayoutLibrary" class="templateDock" aria-labelledby="templateLibraryTitle">
+        <div class="dockHead"><h2 id="templateLibraryTitle" tabindex="-1">Layout library</h2><p>Drag onto the stage or choose Apply.</p></div>
         <div id="templatePresets" class="templatePresets"></div>
       </div>
     </section>
